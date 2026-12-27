@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบเช็คชื่อออนไลน์ | ตัวจริง 25 สำรอง 5</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans Thai & Kanit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Firebase Compat SDK v10 -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans Thai"', '"Kanit"', 'sans-serif'],
+                        display: ['"Kanit"', '"Noto Sans Thai"', 'sans-serif'],
+                    },
+                    colors: {
+                        obsidian: '#0a0a0a',
+                        charcoal: '#141414',
+                        gold: {
+                            100: '#f9f1d0',
+                            200: '#f3e5ab',
+                            300: '#e6c86e',
+                            400: '#d4af37',
+                            500: '#b5952f',
+                            600: '#8a6f1e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0a0a0a;
+            background-image: 
+                radial-gradient(circle at 15% 0%, rgba(212, 175, 55, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 85% 100%, rgba(212, 175, 55, 0.06) 0%, transparent 40%);
+            color: #f3f4f6;
+            min-height: 100vh;
+            position: relative;
+        }
+        /* พื้นหลังโลโก้แบบลายน้ำ (ล็อกอยู่กับที่เวลาเลื่อนจอ) */
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background-image: url('21-Photoroom.png');
+            background-position: center center;
+            background-repeat: no-repeat;
+            background-size: min(75vw, 720px) auto;
+            opacity: 0.16;
+            mix-blend-mode: screen;
+            pointer-events: none;
+            z-index: 0;
+        }
+        header, main {
+            position: relative;
+            z-index: 1;
+        }
+        /* ชั้นหิมะตก (ไม่บังการคลิก) */
+        #snowCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 30;
+        }
+        /* ป้าย Happy New Year 2027 ธีมดำทอง */
+        .ny-banner-wrap {
+            position: relative;
+            z-index: 1;
+        }
+        .ny-ribbon {
+            background: linear-gradient(135deg, rgba(20, 20, 20, 0.92) 0%, rgba(36, 29, 10, 0.92) 50%, rgba(20, 20, 20, 0.92) 100%);
+            border: 1px solid rgba(212, 175, 55, 0.5);
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.85), 0 0 22px -6px rgba(212, 175, 55, 0.25);
+        }
+        .gold-text-gradient {
+            background: linear-gradient(135deg, #f3e5ab 0%, #d4af37 50%, #aa8220 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .gold-border-glow {
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            box-shadow: 0 4px 24px -6px rgba(0, 0, 0, 0.8), 0 0 12px -2px rgba(212, 175, 55, 0.08);
+        }
+        .gold-border-glow:hover {
+            border-color: rgba(212, 175, 55, 0.65);
+            box-shadow: 0 8px 30px -6px rgba(0, 0, 0, 0.9), 0 0 18px -2px rgba(212, 175, 55, 0.18);
+        }
+        .gold-btn {
+            background: linear-gradient(135deg, #d4af37 0%, #b5952f 100%);
+            color: #0a0a0a;
+            transition: all 0.25s ease;
+        }
+        .gold-btn:hover {
+            background: linear-gradient(135deg, #f3e5ab 0%, #d4af37 100%);
+            box-shadow: 0 0 16px rgba(212, 175, 55, 0.45);
+            transform: translateY(-1px);
+        }
+        .gold-btn:active {
+            transform: translateY(0);
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0a0a0a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2e2a1f;
+            border-radius: 4px;
+            border: 1px solid rgba(212, 175, 55, 0.25);
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #d4af37;
+        }
+        /* Check-in pulse animation */
+        @keyframes pulseGold {
+            0% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.6); }
+            70% { box-shadow: 0 0 0 10px rgba(212, 175, 55, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0); }
+        }
+        .animate-check {
+            animation: pulseGold 0.6s ease-out;
+        }
+        /* Custom Date Picker icon color */
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(84%) sepia(32%) saturate(713%) hue-rotate(359deg) brightness(91%) contrast(88%);
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-gold-400 selection:text-obsidian pb-16">
+
+    <!-- Snowfall Canvas -->
+    <canvas id="snowCanvas" aria-hidden="true"></canvas>
+
+    <!-- Admin Mode Top Banner -->
+    <div id="adminBanner" class="hidden bg-gradient-to-r from-gold-600 via-gold-400 to-gold-600 text-obsidian font-display font-medium text-sm py-2 px-4 shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <i data-lucide="shield-check" class="w-4 h-4"></i>
+                <span>โหมดแอดมิน (Admin Mode) — คุณสามารถแก้ไขรายชื่อ ย้ายตำแหน่ง และล้างข้อมูลเช็คชื่อได้</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="openResetDayModal()" class="bg-obsidian/90 text-gold-200 hover:bg-obsidian text-xs px-3 py-1 rounded-full transition flex items-center gap-1">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> ล้างเช็คชื่อวันนี้
+                </button>
+                <button onclick="openResetAllModal()" class="bg-red-950/90 text-red-200 hover:bg-red-900 text-xs px-3 py-1 rounded-full transition flex items-center gap-1">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> รีเซ็ตทั้งหมด
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="border-b border-gold-400/20 bg-obsidian/80 backdrop-blur-md sticky top-0 z-40" id="mainHeader">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-gold-300 via-gold-400 to-gold-600 p-[1px] shadow-lg shadow-gold-400/15">
+                    <div class="w-full h-full bg-charcoal rounded-xl flex items-center justify-center">
+                        <i data-lucide="crown" class="w-6 h-6 text-gold-400"></i>
+                    </div>
+                </div>
+                <div>
+                    <h1 class="font-display text-xl sm:text-2xl font-bold gold-text-gradient tracking-wide leading-tight">
+                        ระบบเช็คชื่อออนไลน์
+                    </h1>
+                    <div class="flex items-center gap-2 text-xs text-neutral-400 mt-0.5">
+                        <span class="inline-flex items-center gap-1">
+                            <span id="syncDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <span id="syncStatusText">กำลังเชื่อมต่อออนไลน์...</span>
+                        </span>
+                        <span class="text-gold-400/40">|</span>
+                        <span>ตัวจริง 25 • สำรอง 5</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 w-full sm:w-auto justify-end flex-wrap">
+                <button id="toggleSnowBtn" onclick="toggleSnow()" class="px-3 py-2 rounded-xl bg-charcoal/85 backdrop-blur-sm border border-gold-400/35 text-gold-200 hover:bg-gold-400/10 hover:border-gold-400 transition text-sm font-medium flex items-center gap-1.5 shadow-sm" title="เปิด/ปิด หิมะตก">
+                    <i data-lucide="snowflake" class="w-4 h-4 text-gold-300"></i>
+                    <span id="snowBtnText">หิมะ: เปิด</span>
+                </button>
+                <button onclick="copySummaryToClipboard()" class="px-3.5 py-2 rounded-xl bg-charcoal/85 backdrop-blur-sm border border-gold-400/40 text-gold-200 hover:bg-gold-400/10 hover:border-gold-400 transition text-sm font-medium flex items-center gap-2 shadow-sm">
+                    <i data-lucide="copy" class="w-4 h-4"></i>
+                    <span>คัดลอกสรุป</span>
+                </button>
+                <button id="adminAuthBtn" onclick="handleAdminAuthClick()" class="px-4 py-2 rounded-xl gold-btn text-sm font-semibold flex items-center gap-2 shadow-md">
+                    <i data-lucide="lock" class="w-4 h-4"></i>
+                    <span id="adminAuthBtnText">เข้าสู่ระบบแอดมิน</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+
+        <!-- Happy New Year 2027 Banner -->
+        <section class="ny-banner-wrap">
+            <div class="ny-ribbon rounded-2xl px-5 py-3.5 sm:px-7 sm:py-4 flex flex-col sm:flex-row items-center justify-between gap-3 backdrop-blur-md">
+                <div class="flex items-center gap-3 text-center sm:text-left">
+                    <div class="w-10 h-10 rounded-xl bg-gold-400/15 border border-gold-400/40 flex items-center justify-center shrink-0">
+                        <i data-lucide="sparkles" class="w-5 h-5 text-gold-300"></i>
+                    </div>
+                    <div>
+                        <p class="font-display text-lg sm:text-2xl font-bold tracking-wider gold-text-gradient uppercase">
+                            Happy New Year 2027
+                        </p>
+                        <p class="text-xs sm:text-sm text-gold-100/80">
+                            สวัสดีปีใหม่ 2570 ขอให้สุขภาพร่างกายแข็งแรง ปีใหม่แล้วก็เริ่มต้นใหม่ อย่าจมปักกับอดีต ใครที่สตรีมอยู่ก็ตั้งใจสตรีมสักวันจะเป็นวันของเรา
+                        </p>
+                    </div>
+                </div>
+                <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold bg-gold-400/15 text-gold-200 border border-gold-400/40 whitespace-nowrap">
+                    <i data-lucide="snowflake" class="w-3.5 h-3.5 text-gold-300"></i>
+                    2027 Edition
+                </span>
+            </div>
+        </section>
+
+        <!-- Real-time Summary Cards -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <!-- Card 1: Main Roster -->
+            <div class="bg-charcoal/85 backdrop-blur-sm rounded-2xl p-4 sm:p-5 gold-border-glow transition relative overflow-hidden">
+                <div class="flex items-center justify-between">
+                    <p class="text-xs sm:text-sm text-neutral-400 font-medium">ตัวจริง (มา/ทั้งหมด)</p>
+                    <div class="w-8 h-8 rounded-lg bg-gold-400/10 border border-gold-400/30 flex items-center justify-center">
+                        <i data-lucide="users" class="w-4 h-4 text-gold-400"></i>
+                    </div>
+                </div>
+                <div class="mt-2 flex items-baseline gap-1.5">
+                    <span id="statMainPresent" class="font-display text-2xl sm:text-3xl font-bold gold-text-gradient">0</span>
+                    <span class="text-sm sm:text-base text-neutral-500 font-medium">/ 25</span>
+                </div>
+                <div class="mt-3 w-full bg-neutral-800 rounded-full h-1.5 overflow-hidden">
+                    <div id="barMain" class="bg-gradient-to-r from-gold-500 to-gold-200 h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Card 2: Reserve Roster -->
+            <div class="bg-charcoal/85 backdrop-blur-sm rounded-2xl p-4 sm:p-5 gold-border-glow transition relative overflow-hidden">
+                <div class="flex items-center justify-between">
+                    <p class="text-xs sm:text-sm text-neutral-400 font-medium">สำรอง (มา/ทั้งหมด)</p>
+                    <div class="w-8 h-8 rounded-lg bg-gold-400/10 border border-gold-400/30 flex items-center justify-center">
+                        <i data-lucide="user-plus" class="w-4 h-4 text-gold-300"></i>
+                    </div>
+                </div>
+                <div class="mt-2 flex items-baseline gap-1.5">
+                    <span id="statReservePresent" class="font-display text-2xl sm:text-3xl font-bold text-gold-200">0</span>
+                    <span class="text-sm sm:text-base text-neutral-500 font-medium">/ 5</span>
+                </div>
+                <div class="mt-3 w-full bg-neutral-800 rounded-full h-1.5 overflow-hidden">
+                    <div id="barReserve" class="bg-gradient-to-r from-gold-400 to-amber-200 h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Card 3: Total Present -->
+            <div class="bg-charcoal/85 backdrop-blur-sm rounded-2xl p-4 sm:p-5 gold-border-glow transition relative overflow-hidden">
+                <div class="flex items-center justify-between">
+                    <p class="text-xs sm:text-sm text-neutral-400 font-medium">มาแล้วทั้งหมด</p>
+                    <div class="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center">
+                        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+                    </div>
+                </div>
+                <div class="mt-2 flex items-baseline gap-1.5">
+                    <span id="statTotalPresent" class="font-display text-2xl sm:text-3xl font-bold text-emerald-400">0</span>
+                    <span class="text-sm sm:text-base text-neutral-500 font-medium">/ 30</span>
+                </div>
+                <p id="statPresentPercent" class="mt-2 text-xs text-emerald-400/80">คิดเป็น 0%</p>
+            </div>
+
+            <!-- Card 4: Absent / Pending -->
+            <div class="bg-charcoal/85 backdrop-blur-sm rounded-2xl p-4 sm:p-5 gold-border-glow transition relative overflow-hidden">
+                <div class="flex items-center justify-between">
+                    <p class="text-xs sm:text-sm text-neutral-400 font-medium">ขาด / ยังไม่เช็ค</p>
+                    <div class="w-8 h-8 rounded-lg bg-red-500/10 border border-red-500/30 flex items-center justify-center">
+                        <i data-lucide="clock" class="w-4 h-4 text-red-400"></i>
+                    </div>
+                </div>
+                <div class="mt-2 flex items-baseline gap-1.5">
+                    <span id="statTotalPending" class="font-display text-2xl sm:text-3xl font-bold text-neutral-200">30</span>
+                    <span id="statAbsentSub" class="text-xs text-red-400 font-medium">(ขาด 0)</span>
+                </div>
+                <p class="mt-2 text-xs text-neutral-500">อัปเดตเรียลไทม์</p>
+            </div>
+        </section>
+
+        <!-- Controls Toolbar: Date Picker, Search, Filters -->
+        <section class="bg-charcoal/85 backdrop-blur-sm rounded-2xl p-4 border border-gold-400/20 shadow-xl space-y-4">
+            <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+                <!-- Date Picker -->
+                <div class="flex items-center gap-2.5 bg-obsidian border border-gold-400/30 rounded-xl px-3.5 py-2">
+                    <i data-lucide="calendar" class="w-4 h-4 text-gold-400 shrink-0"></i>
+                    <label for="datePicker" class="text-xs text-neutral-400 whitespace-nowrap">วันที่เช็คชื่อ:</label>
+                    <input type="date" id="datePicker" class="bg-transparent text-gold-100 text-sm font-medium focus:outline-none w-full md:w-auto">
+                </div>
+
+                <!-- Search Box -->
+                <div class="relative flex-1 max-w-md">
+                    <i data-lucide="search" class="w-4 h-4 text-gold-400/70 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="searchInput" placeholder="ค้นหาชื่อ-นามสกุล หรือชื่อเล่น..." 
+                        class="w-full bg-obsidian border border-gold-400/25 focus:border-gold-400 rounded-xl pl-10 pr-4 py-2 text-sm text-neutral-100 placeholder:text-neutral-500 focus:outline-none transition">
+                </div>
+            </div>
+
+            <!-- Filter Pills -->
+            <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+                <button data-filter="all" class="filter-btn active px-3.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap bg-gold-400 text-obsidian shadow">ทั้งหมด (30)</button>
+                <button data-filter="main" class="filter-btn px-3.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap bg-obsidian text-neutral-300 border border-gold-400/20 hover:border-gold-400/60">ตัวจริง (25)</button>
+                <button data-filter="reserve" class="filter-btn px-3.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap bg-obsidian text-neutral-300 border border-gold-400/20 hover:border-gold-400/60">ตัวสำรอง (5)</button>
+                <button data-filter="present" class="filter-btn px-3.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap bg-obsidian text-emerald-300 border border-emerald-500/25 hover:border-emerald-400/60">มาแล้ว</button>
+                <button data-filter="leave" class="filter-btn px-3.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap bg-obsidian text-amber-300 border border-amber-500/25 hover:border-amber-400/60">ลา</button>
+                <button data-filter="absent" class="filter-btn px-3.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap bg-obsidian text-red-300 border border-red-500/25 hover:border-red-400/60">ขาด</button>
+                <button data-filter="pending" class="filter-btn px-3.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap bg-obsidian text-neutral-400 border border-neutral-700 hover:border-neutral-500">ยังไม่เช็ค</button>
+            </div>
+        </section>
+
+        <!-- Roster List Container -->
+        <section class="space-y-8">
+            <!-- Main Roster Section -->
+            <div id="mainSection">
+                <div class="flex items-center justify-between mb-3.5 px-1">
+                    <h2 class="font-display text-lg font-semibold flex items-center gap-2 text-gold-200">
+                        <span class="w-1.5 h-6 rounded-full bg-gold-400 inline-block"></span>
+                        รายชื่อตัวจริง (Main Roster)
+                        <span class="text-xs font-normal text-neutral-400 ml-1">ลำดับ 1–25</span>
+                    </h2>
+                </div>
+                <div id="mainRosterGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+                    <!-- Injected via JS -->
+                </div>
+            </div>
+
+            <!-- Reserve Roster Section -->
+            <div id="reserveSection">
+                <div class="flex items-center justify-between mb-3.5 px-1">
+                    <h2 class="font-display text-lg font-semibold flex items-center gap-2 text-gold-200">
+                        <span class="w-1.5 h-6 rounded-full bg-amber-300 inline-block"></span>
+                        รายชื่อตัวสำรอง (Reserve Roster)
+                        <span class="text-xs font-normal text-neutral-400 ml-1">ลำดับ ส.1–ส.5</span>
+                    </h2>
+                </div>
+                <div id="reserveRosterGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+                    <!-- Injected via JS -->
+                </div>
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="hidden text-center py-14 bg-charcoal/85 backdrop-blur-sm rounded-2xl border border-gold-400/20">
+                <i data-lucide="search-x" class="w-10 h-10 text-gold-400/50 mx-auto mb-2"></i>
+                <p class="text-neutral-300 font-medium">ไม่พบรายชื่อที่ตรงกับเงื่อนไขการค้นหา</p>
+                <p class="text-xs text-neutral-500 mt-1">ลองเปลี่ยนคำค้นหาหรือตัวกรองดูนะครับ</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Admin Login Modal -->
+    <div id="adminLoginModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="bg-charcoal/85 backdrop-blur-sm border border-gold-400/40 rounded-2xl w-full max-w-md p-6 shadow-2xl relative">
+            <button onclick="closeModal('adminLoginModal')" class="absolute top-4 right-4 text-neutral-400 hover:text-gold-300 transition">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <div class="text-center mb-5">
+                <div class="w-12 h-12 rounded-2xl bg-gold-400/15 border border-gold-400/40 flex items-center justify-center mx-auto mb-3">
+                    <i data-lucide="shield" class="w-6 h-6 text-gold-400"></i>
+                </div>
+                <h3 class="font-display text-xl font-bold gold-text-gradient">เข้าสู่ระบบแอดมิน</h3>
+                <p class="text-xs text-neutral-400 mt-1">กรอกรหัสผ่านผู้ดูแลระบบเพื่อเปิดสิทธิ์แก้ไขรายชื่อ</p>
+            </div>
+            <form id="adminLoginForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs text-neutral-300 mb-1.5">รหัสผ่านแอดมิน (Admin PIN)</label>
+                    <input type="password" id="adminPinInput" placeholder="กรอกรหัสผ่าน " required
+                        class="w-full bg-obsidian border border-gold-400/30 focus:border-gold-400 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none">
+                    <p id="adminLoginError" class="hidden text-xs text-red-400 mt-1.5">รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง</p>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl gold-btn font-semibold text-sm flex items-center justify-center gap-2">
+                    <i data-lucide="unlock" class="w-4 h-4"></i> ยืนยันเข้าสู่ระบบ
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Member Modal (Admin Only) -->
+    <div id="editMemberModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="bg-charcoal/85 backdrop-blur-sm border border-gold-400/40 rounded-2xl w-full max-w-md p-6 shadow-2xl relative">
+            <button onclick="closeModal('editMemberModal')" class="absolute top-4 right-4 text-neutral-400 hover:text-gold-300 transition">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <h3 class="font-display text-lg font-bold gold-text-gradient flex items-center gap-2 mb-4">
+                <i data-lucide="user-cog" class="w-5 h-5 text-gold-400"></i> แก้ไขข้อมูลสมาชิก
+            </h3>
+            <form id="editMemberForm" class="space-y-4">
+                <input type="hidden" id="editMemberId">
+                <div>
+                    <label class="block text-xs text-neutral-300 mb-1">ชื่อ-นามสกุล</label>
+                    <input type="text" id="editFullName" required
+                        class="w-full bg-obsidian border border-gold-400/30 focus:border-gold-400 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs text-neutral-300 mb-1">ชื่อเล่น</label>
+                    <input type="text" id="editNickname" required
+                        class="w-full bg-obsidian border border-gold-400/30 focus:border-gold-400 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-neutral-300 mb-1">ประเภท</label>
+                        <select id="editRole" onchange="onRoleSelectChange()"
+                            class="w-full bg-obsidian border border-gold-400/30 focus:border-gold-400 rounded-xl px-3 py-2 text-sm text-white focus:outline-none">
+                            <option value="main">ตัวจริง (1–25)</option>
+                            <option value="reserve">ตัวสำรอง (ส.1–ส.5)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-neutral-300 mb-1">สลับลำดับกับ (Swap)</label>
+                        <select id="editSwapTarget"
+                            class="w-full bg-obsidian border border-gold-400/30 focus:border-gold-400 rounded-xl px-3 py-2 text-sm text-white focus:outline-none">
+                            <option value="">— ไม่สลับตำแหน่ง —</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('editMemberModal')" class="px-4 py-2 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-neutral-300 text-sm transition">
+                        ยกเลิก
+                    </button>
+                    <button type="submit" class="px-5 py-2 rounded-xl gold-btn font-semibold text-sm flex items-center gap-1.5">
+                        <i data-lucide="save" class="w-4 h-4"></i> บันทึกการเปลี่ยนแปลง
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Confirm Modal -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="bg-charcoal/85 backdrop-blur-sm border border-gold-400/40 rounded-2xl w-full max-w-sm p-6 shadow-2xl text-center">
+            <div class="w-12 h-12 rounded-full bg-red-500/15 border border-red-500/40 flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="alert-triangle" class="w-6 h-6 text-red-400"></i>
+            </div>
+            <h3 id="confirmTitle" class="font-display text-lg font-bold text-white mb-1">ยืนยันการดำเนินการ</h3>
+            <p id="confirmMessage" class="text-xs text-neutral-400 mb-5"></p>
+            <div class="flex items-center justify-center gap-2.5">
+                <button onclick="closeModal('confirmModal')" class="px-4 py-2 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-neutral-200 text-sm transition">ยกเลิก</button>
+                <button id="confirmOkBtn" class="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-medium text-sm transition">ยืนยัน</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Firebase Realtime Database & App Logic -->
+    <script>
+        // Firebase Config (เชื่อมต่อไปยัง attendance-team2)
+        const firebaseConfig = {
+            apiKey: "AIzaSyDPyyDmTuz592yZp3Z8AkVljamUd8eJ31A",
+            authDomain: "attendance-team2.firebaseapp.com",
+            databaseURL: "https://attendance-team2-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "attendance-team2",
+            storageBucket: "attendance-team2.firebasestorage.app",
+            messagingSenderId: "136075526118",
+            appId: "1:136075526118:web:b093c363d9783a57c7a027"
+        };
+
+        // Default Thai Roster (25 Main + 5 Reserve)
+        const DEFAULT_ROSTER = [
+            { id: "m1", role: "main", number: 1, fullName: "นายกิตติพงศ์ วัฒนากูล", nickname: "กิต" },
+            { id: "m2", role: "main", number: 2, fullName: "นางสาวกัญญาภัทร ศรีสุข", nickname: "มายด์" },
+            { id: "m3", role: "main", number: 3, fullName: "นายณัฐพล อินทร์แก้ว", nickname: "นัท" },
+            { id: "m4", role: "main", number: 4, fullName: "นางสาวธนัชชา รัตนโชติ", nickname: "แพร" },
+            { id: "m5", role: "main", number: 5, fullName: "นายชยพล สุวรรณดี", nickname: "บอส" },
+            { id: "m6", role: "main", number: 6, fullName: "นางสาวพิมพ์ชนก ทองแท้", nickname: "พิม" },
+            { id: "m7", role: "main", number: 7, fullName: "นายภานุวัฒน์ ใจดี", nickname: "เอ็ม" },
+            { id: "m8", role: "main", number: 8, fullName: "นางสาวศศิวิมล มณีรัตน์", nickname: "เฟิร์น" },
+            { id: "m9", role: "main", number: 9, fullName: "นายวรเมธ จันทร์เพ็ญ", nickname: "เต้" },
+            { id: "m10", role: "main", number: 10, fullName: "นางสาวอริสา พูลสวัสดิ์", nickname: "แนน" },
+            { id: "m11", role: "main", number: 11, fullName: "นายธนกฤต ปัญญาดี", nickname: "กฤต" },
+            { id: "m12", role: "main", number: 12, fullName: "นางสาวชลธิชา บุญมี", nickname: "น้ำ" },
+            { id: "m13", role: "main", number: 13, fullName: "นายศุภชัย รุ่งเรือง", nickname: "โอ๊ต" },
+            { id: "m14", role: "main", number: 14, fullName: "นางสาวนภัสสร แสงทอง", nickname: "ฟ้า" },
+            { id: "m15", role: "main", number: 15, fullName: "นายปฐมพงศ์ เลิศล้ำ", nickname: "ปอนด์" },
+            { id: "m16", role: "main", number: 16, fullName: "นางสาวปวีณา ศิริพงษ์", nickname: "มิ้นท์" },
+            { id: "m17", role: "main", number: 17, fullName: "นายธีรภัทร ขจรศักดิ์", nickname: "เจ" },
+            { id: "m18", role: "main", number: 18, fullName: "นางสาวจิราวรรณ คำแก้ว", nickname: "ออม" },
+            { id: "m19", role: "main", number: 19, fullName: "นายอนุชา พงศ์พิทักษ์", nickname: "ต้น" },
+            { id: "m20", role: "main", number: 20, fullName: "นางสาวรติกร สมบูรณ์", nickname: "พลอย" },
+            { id: "m21", role: "main", number: 21, fullName: "นายพีรพัฒน์ วงศ์ใหญ่", nickname: "พีท" },
+            { id: "m22", role: "main", number: 22, fullName: "นางสาวสุธาสินี ชัยชนะ", nickname: "เบลล์" },
+            { id: "m23", role: "main", number: 23, fullName: "นายอธิป พิมพ์พา", nickname: "อาร์ต" },
+            { id: "m24", role: "main", number: 24, fullName: "นางสาววิภาดา ดวงดี", nickname: "ดา" },
+            { id: "m25", role: "main", number: 25, fullName: "นายเจษฎาภรณ์ มีสุข", nickname: "เจมส์" },
+            { id: "r1", role: "reserve", number: 1, fullName: "นายกฤษณะ ชูศรี", nickname: "กาย" },
+            { id: "r2", role: "reserve", number: 2, fullName: "นางสาวณัฐนิชา พรมมา", nickname: "นุ่น" },
+            { id: "r3", role: "reserve", number: 3, fullName: "นายรณกร บัวขาว", nickname: "แบงค์" },
+            { id: "r4", role: "reserve", number: 4, fullName: "นางสาวศิริรัตน์ โพธิ์งาม", nickname: "เตย" },
+            { id: "r5", role: "reserve", number: 5, fullName: "นายอภิวัฒน์ สิงห์โต", nickname: "โฟล์ค" }
+        ];
+
+        // App State
+        let roster = JSON.parse(JSON.stringify(DEFAULT_ROSTER));
+        let attendanceByDate = {};
+        let currentDate = getTodayDateStr();
+        let currentFilter = 'all';
+        let searchQuery = '';
+        let isAdmin = false;
+        const ADMIN_PIN = 'Admin1234'; // รหัสผ่านแอดมินเริ่มต้น
+
+        // Snowfall State
+        let snowEnabled = true;
+        let snowRafId = null;
+        let snowflakes = [];
+
+        function initSnowfall() {
+            const canvas = document.getElementById('snowCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+
+            const resize = () => {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+                const targetCount = Math.min(90, Math.max(35, Math.floor(window.innerWidth / 18)));
+                if (snowflakes.length === 0) {
+                    snowflakes = Array.from({ length: targetCount }, () => createFlake(canvas.width, canvas.height, true));
+                }
+            };
+
+            function createFlake(w, h, randomY = false) {
+                const isGold = Math.random() < 0.22;
+                return {
+                    x: Math.random() * w,
+                    y: randomY ? Math.random() * h : -12,
+                    r: Math.random() * 2.4 + 1.1,
+                    vy: Math.random() * 1.15 + 0.55,
+                    vx: (Math.random() - 0.5) * 0.65,
+                    phase: Math.random() * Math.PI * 2,
+                    alpha: Math.random() * 0.55 + 0.25,
+                    color: isGold ? '243, 229, 171' : '255, 255, 255'
+                };
+            }
+
+            const tick = () => {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                if (snowEnabled) {
+                    for (const f of snowflakes) {
+                        f.phase += 0.015;
+                        f.x += f.vx + Math.sin(f.phase) * 0.35;
+                        f.y += f.vy;
+
+                        if (f.y > canvas.height + 12) {
+                            Object.assign(f, createFlake(canvas.width, canvas.height, false));
+                        }
+                        if (f.x > canvas.width + 12) f.x = -12;
+                        if (f.x < -12) f.x = canvas.width + 12;
+
+                        ctx.beginPath();
+                        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                        ctx.fillStyle = `rgba(${f.color}, ${f.alpha})`;
+                        ctx.fill();
+                    }
+                }
+                snowRafId = requestAnimationFrame(tick);
+            };
+
+            resize();
+            window.addEventListener('resize', resize);
+            if (snowRafId) cancelAnimationFrame(snowRafId);
+            tick();
+        }
+
+        window.toggleSnow = function() {
+            snowEnabled = !snowEnabled;
+            const txt = document.getElementById('snowBtnText');
+            if (txt) txt.textContent = snowEnabled ? 'หิมะ: เปิด' : 'หิมะ: ปิด';
+            showToast(snowEnabled ? 'เปิดเอฟเฟกต์หิมะตกแล้ว' : 'ปิดเอฟเฟกต์หิมะตกแล้ว', 'info');
+        };
+
+        // Firebase Database Reference
+        let db = null;
+        let currentAttRef = null;
+
+        function getTodayDateStr() {
+            const d = new Date();
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function getCurrentTimeStr() {
+            const d = new Date();
+            return d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false });
+        }
+
+        function initFirebase() {
+            try {
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(firebaseConfig);
+                }
+                db = firebase.database();
+
+                // ตรวจสอบสถานะการเชื่อมต่อแบบเรียลไทม์
+                db.ref('.info/connected').on('value', (snap) => {
+                    if (snap.val() === true) {
+                        setSyncStatus(true, 'ออนไลน์เรียลไทม์');
+                    } else {
+                        setSyncStatus(false, 'กำลังเชื่อมต่อ/ออฟไลน์');
+                    }
+                });
+
+                subscribeToRoster();
+                subscribeToAttendance(currentDate);
+            } catch (err) {
+                console.error('Firebase init error:', err);
+                setSyncStatus(false, 'กำลังเชื่อมต่อ/ออฟไลน์');
+            }
+        }
+
+        function setSyncStatus(online, text) {
+            const dot = document.getElementById('syncDot');
+            const txt = document.getElementById('syncStatusText');
+            if (!dot || !txt) return;
+            dot.className = online
+                ? 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse'
+                : 'w-2 h-2 rounded-full bg-red-500';
+            txt.textContent = text;
+        }
+
+        function subscribeToRoster() {
+            if (!db) return;
+            db.ref('members').on('value', (snap) => {
+                const val = snap.val();
+                if (val && Array.isArray(val) && val.length > 0) {
+                    roster = val;
+                } else {
+                    // หากยังไม่มีข้อมูลใน Firebase ให้สร้างรายชื่อเริ่มต้นอัตโนมัติ
+                    db.ref('members').set(DEFAULT_ROSTER);
+                    roster = JSON.parse(JSON.stringify(DEFAULT_ROSTER));
+                }
+                renderAll();
+            }, (err) => {
+                console.error('Members read error:', err);
+            });
+        }
+
+        function subscribeToAttendance(dateStr) {
+            if (!db) return;
+            if (currentAttRef) {
+                currentAttRef.off();
+            }
+            currentAttRef = db.ref(`attendance/${dateStr}`);
+            currentAttRef.on('value', (snap) => {
+                attendanceByDate[dateStr] = snap.val() || {};
+                renderAll();
+            }, (err) => {
+                console.error('Attendance read error:', err);
+            });
+        }
+
+        async function saveRosterToCloud() {
+            if (!db) return;
+            try {
+                await db.ref('members').set(roster);
+            } catch (err) {
+                console.error('Save members error:', err);
+                showToast('เกิดข้อผิดพลาดในการบันทึกรายชื่อ', 'error');
+            }
+        }
+
+        function getMemberRecord(memberId) {
+            const dayRecords = attendanceByDate[currentDate] || {};
+            return dayRecords[memberId] || { status: 'pending', time: null };
+        }
+
+        window.setMemberStatus = async function(memberId, newStatus) {
+            if (!attendanceByDate[currentDate]) attendanceByDate[currentDate] = {};
+            const currentRec = getMemberRecord(memberId);
+            const targetStatus = currentRec.status === newStatus ? 'pending' : newStatus;
+            const timeStr = targetStatus === 'pending' ? null : getCurrentTimeStr();
+            const record = { status: targetStatus, time: timeStr };
+
+            attendanceByDate[currentDate][memberId] = record;
+            renderAll();
+
+            const cardEl = document.getElementById(`card-${memberId}`);
+            if (cardEl && targetStatus !== 'pending') {
+                cardEl.classList.remove('animate-check');
+                void cardEl.offsetWidth;
+                cardEl.classList.add('animate-check');
+            }
+
+            const member = roster.find(m => m.id === memberId);
+            const nameLabel = member ? member.nickname : 'สมาชิก';
+            if (targetStatus === 'present') {
+                showToast(`เช็คชื่อ "${nameLabel}" มาแล้ว (${timeStr} น.)`, 'success');
+            } else if (targetStatus === 'leave') {
+                showToast(`บันทึก "${nameLabel}" ลา (${timeStr} น.)`, 'warning');
+            } else if (targetStatus === 'absent') {
+                showToast(`บันทึก "${nameLabel}" ขาด`, 'error');
+            } else {
+                showToast(`ล้างสถานะของ "${nameLabel}"`, 'info');
+            }
+
+            if (db) {
+                try {
+                    if (targetStatus === 'pending') {
+                        await db.ref(`attendance/${currentDate}/${memberId}`).remove();
+                    } else {
+                        await db.ref(`attendance/${currentDate}/${memberId}`).set(record);
+                    }
+                } catch (err) {
+                    console.error('Save attendance error:', err);
+                    showToast('บันทึกข้อมูลออนไลน์ไม่สำเร็จ', 'error');
+                }
+            }
+        };
+
+        function renderAll() {
+            const mainList = roster.filter(m => m.role === 'main').sort((a, b) => a.number - b.number);
+            const reserveList = roster.filter(m => m.role === 'reserve').sort((a, b) => a.number - b.number);
+
+            let mainPresent = 0;
+            let reservePresent = 0;
+            let totalAbsent = 0;
+            let totalLeave = 0;
+
+            mainList.forEach(m => {
+                const st = getMemberRecord(m.id).status;
+                if (st === 'present') mainPresent++;
+                else if (st === 'leave') totalLeave++;
+                else if (st === 'absent') totalAbsent++;
+            });
+            reserveList.forEach(m => {
+                const st = getMemberRecord(m.id).status;
+                if (st === 'present') reservePresent++;
+                else if (st === 'leave') totalLeave++;
+                else if (st === 'absent') totalAbsent++;
+            });
+
+            const totalPresent = mainPresent + reservePresent;
+            const totalPending = roster.length - totalPresent;
+            const percent = roster.length ? Math.round((totalPresent / roster.length) * 100) : 0;
+
+            document.getElementById('statMainPresent').textContent = mainPresent;
+            document.getElementById('barMain').style.width = `${(mainPresent / 25) * 100}%`;
+            document.getElementById('statReservePresent').textContent = reservePresent;
+            document.getElementById('barReserve').style.width = `${(reservePresent / 5) * 100}%`;
+            document.getElementById('statTotalPresent').textContent = totalPresent;
+            document.getElementById('statPresentPercent').textContent = `คิดเป็น ${percent}%`;
+            document.getElementById('statTotalPending').textContent = totalPending;
+            document.getElementById('statAbsentSub').textContent = `(ขาด ${totalAbsent} • ลา ${totalLeave})`;
+
+            const q = searchQuery.trim().toLowerCase();
+            const matchFilter = (m) => {
+                const rec = getMemberRecord(m.id);
+                if (currentFilter === 'main' && m.role !== 'main') return false;
+                if (currentFilter === 'reserve' && m.role !== 'reserve') return false;
+                if (currentFilter === 'present' && rec.status !== 'present') return false;
+                if (currentFilter === 'leave' && rec.status !== 'leave') return false;
+                if (currentFilter === 'absent' && rec.status !== 'absent') return false;
+                if (currentFilter === 'pending' && rec.status !== 'pending') return false;
+                if (q) {
+                    return m.fullName.toLowerCase().includes(q) || m.nickname.toLowerCase().includes(q) || String(m.number).includes(q);
+                }
+                return true;
+            };
+
+            const filteredMain = mainList.filter(matchFilter);
+            const filteredReserve = reserveList.filter(matchFilter);
+
+            const mainGrid = document.getElementById('mainRosterGrid');
+            const reserveGrid = document.getElementById('reserveRosterGrid');
+            const mainSec = document.getElementById('mainSection');
+            const reserveSec = document.getElementById('reserveSection');
+            const emptyState = document.getElementById('emptyState');
+
+            mainGrid.innerHTML = filteredMain.map(createMemberCardHTML).join('');
+            reserveGrid.innerHTML = filteredReserve.map(createMemberCardHTML).join('');
+
+            mainSec.classList.toggle('hidden', filteredMain.length === 0);
+            reserveSec.classList.toggle('hidden', filteredReserve.length === 0);
+            emptyState.classList.toggle('hidden', filteredMain.length > 0 || filteredReserve.length > 0);
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function createMemberCardHTML(member) {
+            const rec = getMemberRecord(member.id);
+            const isMain = member.role === 'main';
+            const badgeNum = isMain ? `${member.number}` : `ส.${member.number}`;
+
+            let statusBadge = '';
+            let cardBorder = 'border-gold-400/20 hover:border-gold-400/50';
+            if (rec.status === 'present') {
+                statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>มาแล้ว ${rec.time ? `• ${rec.time}` : ''}</span>`;
+                cardBorder = 'border-emerald-500/35 hover:border-emerald-400/60';
+            } else if (rec.status === 'leave') {
+                statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>ลา ${rec.time ? `• ${rec.time}` : ''}</span>`;
+                cardBorder = 'border-amber-500/35 hover:border-amber-400/60';
+            } else if (rec.status === 'absent') {
+                statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-red-500/15 text-red-300 border border-red-500/30"><span class="w-1.5 h-1.5 rounded-full bg-red-400"></span>ขาด ${rec.time ? `• ${rec.time}` : ''}</span>`;
+                cardBorder = 'border-red-500/30 hover:border-red-400/60';
+            } else {
+                statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-neutral-800 text-neutral-400 border border-neutral-700">ยังไม่เช็ค</span>`;
+            }
+
+            const editBtn = isAdmin ? `
+                <button onclick="openEditMemberModal('${member.id}')" title="แก้ไขรายชื่อ" class="p-1.5 rounded-lg bg-gold-400/10 border border-gold-400/30 text-gold-300 hover:bg-gold-400 hover:text-obsidian transition">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+            ` : '';
+
+            return `
+                <div id="card-${member.id}" class="bg-charcoal/85 backdrop-blur-sm rounded-2xl p-4 border ${cardBorder} transition duration-200 flex flex-col justify-between gap-3.5 shadow-lg">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl shrink-0 flex items-center justify-center font-display font-bold text-sm ${isMain ? 'bg-gradient-to-br from-gold-300/20 to-gold-600/20 text-gold-300 border border-gold-400/40' : 'bg-amber-900/25 text-amber-200 border border-amber-400/30'}">
+                                ${badgeNum}
+                            </div>
+                            <div class="min-w-0">
+                                <h3 class="text-sm sm:text-base font-semibold text-neutral-100 truncate">${escapeHtml(member.fullName)}</h3>
+                                <p class="text-xs text-gold-300/80">ชื่อเล่น: <span class="font-medium text-gold-200">${escapeHtml(member.nickname)}</span></p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            ${editBtn}
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-neutral-800/80 flex-wrap">
+                        <div>${statusBadge}</div>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="setMemberStatus('${member.id}', 'present')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1 ${rec.status === 'present' ? 'bg-emerald-500 text-obsidian font-semibold shadow-md shadow-emerald-500/20' : 'bg-obsidian text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/15'}">
+                                <i data-lucide="check" class="w-3.5 h-3.5"></i> มา
+                            </button>
+                            <button onclick="setMemberStatus('${member.id}', 'leave')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1 ${rec.status === 'leave' ? 'bg-amber-500 text-obsidian font-semibold shadow-md shadow-amber-500/20' : 'bg-obsidian text-amber-300 border border-amber-500/30 hover:bg-amber-500/15'}">
+                                <i data-lucide="clock" class="w-3.5 h-3.5"></i> ลา
+                            </button>
+                            <button onclick="setMemberStatus('${member.id}', 'absent')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1 ${rec.status === 'absent' ? 'bg-red-500 text-white font-semibold shadow-md shadow-red-500/20' : 'bg-obsidian text-red-300 border border-red-500/30 hover:bg-red-500/15'}">
+                                <i data-lucide="x" class="w-3.5 h-3.5"></i> ขาด
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, s => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[s]));
+        }
+
+        window.copySummaryToClipboard = function() {
+            const mainList = roster.filter(m => m.role === 'main').sort((a, b) => a.number - b.number);
+            const reserveList = roster.filter(m => m.role === 'reserve').sort((a, b) => a.number - b.number);
+
+            const mainPresent = mainList.filter(m => getMemberRecord(m.id).status === 'present');
+            const reservePresent = reserveList.filter(m => getMemberRecord(m.id).status === 'present');
+            const leaveList = roster.filter(m => getMemberRecord(m.id).status === 'leave');
+            const absentList = roster.filter(m => getMemberRecord(m.id).status === 'absent');
+            const pendingList = roster.filter(m => getMemberRecord(m.id).status === 'pending');
+
+            const [y, m, d] = currentDate.split('-');
+            const thDate = `${d}/${m}/${Number(y) + 543}`;
+
+            let text = `Happy New Year 2027 | สรุปยอดเช็คชื่อ วันที่ ${thDate}\n`;
+            text += `-------------------------\n`;
+            text += `ตัวจริง: มา ${mainPresent.length}/25 คน\n`;
+            text += `ตัวสำรอง: มา ${reservePresent.length}/5 คน\n`;
+            text += `รวมมาแล้ว: ${mainPresent.length + reservePresent.length}/30 คน\n`;
+
+            if (leaveList.length > 0) {
+                text += `\nลา (${leaveList.length}): ` + leaveList.map(x => `${x.nickname}`).join(', ');
+            }
+            if (absentList.length > 0) {
+                text += `\nขาด (${absentList.length}): ` + absentList.map(x => `${x.nickname}`).join(', ');
+            }
+            if (pendingList.length > 0) {
+                text += `\nยังไม่เช็ค (${pendingList.length}): ` + pendingList.map(x => `${x.nickname}`).join(', ');
+            }
+
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('คัดลอกสรุปรายชื่อเรียบร้อย พร้อมวางใน LINE ได้เลย!', 'success');
+            } catch (e) {
+                showToast('ไม่สามารถคัดลอกได้ กรุณาลองอีกครั้ง', 'error');
+            }
+            document.body.removeChild(textarea);
+        };
+
+        window.handleAdminAuthClick = function() {
+            if (isAdmin) {
+                isAdmin = false;
+                updateAdminUI();
+                showToast('ออกจากระบบแอดมินแล้ว', 'info');
+            } else {
+                document.getElementById('adminPinInput').value = '';
+                document.getElementById('adminLoginError').classList.add('hidden');
+                openModal('adminLoginModal');
+            }
+        };
+
+        function updateAdminUI() {
+            const banner = document.getElementById('adminBanner');
+            const btnText = document.getElementById('adminAuthBtnText');
+            const btn = document.getElementById('adminAuthBtn');
+            const header = document.getElementById('mainHeader');
+
+            if (isAdmin) {
+                banner.classList.remove('hidden');
+                header.classList.remove('top-0');
+                header.classList.add('top-[36px]');
+                btnText.textContent = 'ออกจากระบบแอดมิน';
+                btn.classList.remove('gold-btn');
+                btn.classList.add('bg-obsidian', 'border', 'border-gold-400', 'text-gold-300', 'hover:bg-gold-400/10');
+            } else {
+                banner.classList.add('hidden');
+                header.classList.remove('top-[36px]');
+                header.classList.add('top-0');
+                btnText.textContent = 'เข้าสู่ระบบแอดมิน';
+                btn.classList.add('gold-btn');
+                btn.classList.remove('bg-obsidian', 'border', 'border-gold-400', 'text-gold-300', 'hover:bg-gold-400/10');
+            }
+            renderAll();
+        }
+
+        window.openEditMemberModal = function(memberId) {
+            if (!isAdmin) return;
+            const member = roster.find(m => m.id === memberId);
+            if (!member) return;
+
+            document.getElementById('editMemberId').value = member.id;
+            document.getElementById('editFullName').value = member.fullName;
+            document.getElementById('editNickname').value = member.nickname;
+            document.getElementById('editRole').value = member.role;
+            populateSwapOptions(member.id);
+            openModal('editMemberModal');
+        };
+
+        window.onRoleSelectChange = function() {
+            const memberId = document.getElementById('editMemberId').value;
+            populateSwapOptions(memberId);
+        };
+
+        function populateSwapOptions(excludeId) {
+            const select = document.getElementById('editSwapTarget');
+            const targetRole = document.getElementById('editRole').value;
+            const candidates = roster.filter(m => m.id !== excludeId && m.role === targetRole).sort((a, b) => a.number - b.number);
+            select.innerHTML = `<option value="">— ไม่สลับตำแหน่ง —</option>` + candidates.map(c => {
+                const label = c.role === 'main' ? `ตัวจริง #${c.number}` : `สำรอง ส.${c.number}`;
+                return `<option value="${c.id}">${label} — ${c.nickname} (${c.fullName})</option>`;
+            }).join('');
+        }
+
+        let confirmCallback = null;
+        window.openResetDayModal = function() {
+            if (!isAdmin) return;
+            document.getElementById('confirmTitle').textContent = 'ล้างการเช็คชื่อวันนี้?';
+            document.getElementById('confirmMessage').textContent = `สถานะเช็คชื่อทั้งหมดของวันที่ ${currentDate} จะถูกรีเซ็ตเป็น "ยังไม่เช็ค"`;
+            confirmCallback = async () => {
+                attendanceByDate[currentDate] = {};
+                renderAll();
+                if (db) await db.ref(`attendance/${currentDate}`).remove();
+                showToast('ล้างการเช็คชื่อวันนี้เรียบร้อยแล้ว', 'info');
+            };
+            openModal('confirmModal');
+        };
+
+        window.openResetAllModal = function() {
+            if (!isAdmin) return;
+            document.getElementById('confirmTitle').textContent = 'รีเซ็ตข้อมูลทั้งหมด?';
+            document.getElementById('confirmMessage').textContent = 'รายชื่อทั้ง 30 คนจะกลับเป็นรายชื่อตัวอย่างเริ่มต้น และล้างเช็คชื่อวันนี้';
+            confirmCallback = async () => {
+                roster = JSON.parse(JSON.stringify(DEFAULT_ROSTER));
+                attendanceByDate[currentDate] = {};
+                renderAll();
+                await saveRosterToCloud();
+                if (db) await db.ref(`attendance/${currentDate}`).remove();
+                showToast('รีเซ็ตข้อมูลทั้งหมดเรียบร้อยแล้ว', 'info');
+            };
+            openModal('confirmModal');
+        };
+
+        window.openModal = function(id) {
+            document.getElementById(id).classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        };
+        window.closeModal = function(id) {
+            document.getElementById(id).classList.add('hidden');
+        };
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'border-emerald-400/50 text-emerald-200 bg-obsidian/95',
+                warning: 'border-amber-400/50 text-amber-200 bg-obsidian/95',
+                error: 'border-red-400/50 text-red-200 bg-obsidian/95',
+                info: 'border-gold-400/50 text-gold-200 bg-obsidian/95'
+            };
+            const icons = {
+                success: 'check-circle-2',
+                warning: 'alert-circle',
+                error: 'x-circle',
+                info: 'info'
+            };
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-2xl text-sm backdrop-blur-md transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+            if (window.lucide) lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 2800);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const datePicker = document.getElementById('datePicker');
+            datePicker.value = currentDate;
+            datePicker.addEventListener('change', (e) => {
+                currentDate = e.target.value || getTodayDateStr();
+                subscribeToAttendance(currentDate);
+                renderAll();
+                showToast(`เปลี่ยนดูข้อมูลวันที่ ${currentDate}`, 'info');
+            });
+
+            document.getElementById('searchInput').addEventListener('input', (e) => {
+                searchQuery = e.target.value;
+                renderAll();
+            });
+
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.filter-btn').forEach(b => {
+                        b.classList.remove('bg-gold-400', 'text-obsidian', 'shadow', 'active');
+                        b.classList.add('bg-obsidian', 'text-neutral-300');
+                    });
+                    btn.classList.add('bg-gold-400', 'text-obsidian', 'shadow', 'active');
+                    btn.classList.remove('bg-obsidian', 'text-neutral-300');
+                    currentFilter = btn.dataset.filter;
+                    renderAll();
+                });
+            });
+
+            document.getElementById('adminLoginForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const pin = document.getElementById('adminPinInput').value.trim();
+                if (pin === ADMIN_PIN) {
+                    isAdmin = true;
+                    closeModal('adminLoginModal');
+                    updateAdminUI();
+                    showToast('เข้าสู่ระบบแอดมินสำเร็จ!', 'success');
+                } else {
+                    document.getElementById('adminLoginError').classList.remove('hidden');
+                }
+            });
+
+            document.getElementById('editMemberForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (!isAdmin) return;
+                const id = document.getElementById('editMemberId').value;
+                const fullName = document.getElementById('editFullName').value.trim();
+                const nickname = document.getElementById('editNickname').value.trim();
+                const newRole = document.getElementById('editRole').value;
+                const swapTargetId = document.getElementById('editSwapTarget').value;
+
+                const member = roster.find(m => m.id === id);
+                if (!member) return;
+
+                member.fullName = fullName;
+                member.nickname = nickname;
+
+                if (swapTargetId) {
+                    const other = roster.find(m => m.id === swapTargetId);
+                    if (other) {
+                        const tmpRole = member.role;
+                        const tmpNum = member.number;
+                        member.role = other.role;
+                        member.number = other.number;
+                        other.role = tmpRole;
+                        other.number = tmpNum;
+                    }
+                } else if (member.role !== newRole) {
+                    const targetList = roster.filter(m => m.role === newRole).sort((a, b) => a.number - b.number);
+                    const lastInTarget = targetList[targetList.length - 1];
+                    if (lastInTarget) {
+                        const tmpRole = member.role;
+                        const tmpNum = member.number;
+                        member.role = lastInTarget.role;
+                        member.number = lastInTarget.number;
+                        lastInTarget.role = tmpRole;
+                        lastInTarget.number = tmpNum;
+                    }
+                }
+
+                closeModal('editMemberModal');
+                renderAll();
+                await saveRosterToCloud();
+                showToast(`อัปเดตข้อมูล "${nickname}" เรียบร้อยแล้ว`, 'success');
+            });
+
+            document.getElementById('confirmOkBtn').addEventListener('click', () => {
+                closeModal('confirmModal');
+                if (typeof confirmCallback === 'function') confirmCallback();
+            });
+
+            initSnowfall();
+            renderAll();
+            initFirebase();
+        });
+    </script>
+</body>
+</html>
