@@ -1693,6 +1693,18 @@
             };
         }
 
+        function getDrawCoords(clientX, clientY) {
+            const canvas = document.getElementById('tacticalDrawCanvas');
+            const arena = document.getElementById('tacticalArena');
+            const rect = (canvas || arena).getBoundingClientRect();
+            const x = ((clientX - rect.left) / Math.max(1, rect.width)) * 100;
+            const y = ((clientY - rect.top) / Math.max(1, rect.height)) * 100;
+            return {
+                x: Math.max(0, Math.min(100, x)),
+                y: Math.max(0, Math.min(100, y))
+            };
+        }
+
         window.handleTrayClick = function(tokenId) {
             if (suppressNextTrayClick) {
                 suppressNextTrayClick = false;
@@ -1980,14 +1992,17 @@
         };
 
         function resizeDrawCanvas() {
-            const arena = document.getElementById('tacticalArena');
             const canvas = document.getElementById('tacticalDrawCanvas');
-            if (!arena || !canvas) return;
-            const rect = arena.getBoundingClientRect();
+            if (!canvas) return;
+            const rect = canvas.getBoundingClientRect();
             if (rect.width === 0 || rect.height === 0) return;
             const dpr = Math.min(window.devicePixelRatio || 1, 2);
-            canvas.width = Math.round(rect.width * dpr);
-            canvas.height = Math.round(rect.height * dpr);
+            const targetW = Math.max(1, Math.round(rect.width * dpr));
+            const targetH = Math.max(1, Math.round(rect.height * dpr));
+            if (canvas.width !== targetW || canvas.height !== targetH) {
+                canvas.width = targetW;
+                canvas.height = targetH;
+            }
             const ctx = canvas.getContext('2d');
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             redrawStrokes();
@@ -1995,11 +2010,18 @@
 
         function redrawStrokes() {
             const canvas = document.getElementById('tacticalDrawCanvas');
-            const arena = document.getElementById('tacticalArena');
-            if (!canvas || !arena) return;
-            const rect = arena.getBoundingClientRect();
+            if (!canvas) return;
+            const rect = canvas.getBoundingClientRect();
             if (rect.width === 0 || rect.height === 0) return;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const targetW = Math.max(1, Math.round(rect.width * dpr));
+            const targetH = Math.max(1, Math.round(rect.height * dpr));
+            if (canvas.width !== targetW || canvas.height !== targetH) {
+                canvas.width = targetW;
+                canvas.height = targetH;
+            }
             const ctx = canvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             ctx.clearRect(0, 0, rect.width, rect.height);
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
@@ -2079,6 +2101,15 @@
                 if (activeView === 'map') resizeDrawCanvas();
             });
 
+            // Keep canvas backing store pixel-matched to the map during CSS transitions, tab switch, fullscreen, etc.
+            const observedCanvas = document.getElementById('tacticalDrawCanvas');
+            if (observedCanvas && typeof ResizeObserver !== 'undefined') {
+                const ro = new ResizeObserver(() => {
+                    if (activeView === 'map') resizeDrawCanvas();
+                });
+                ro.observe(observedCanvas);
+            }
+
             window.addEventListener('pointermove', (e) => {
                 if (activeDrag && e.pointerId === activeDrag.pointerId) {
                     const dist = Math.hypot(e.clientX - activeDrag.startX, e.clientY - activeDrag.startY);
@@ -2151,7 +2182,7 @@
                     });
                     boxSelect.lastSelection = newSel;
                 } else if (activeStroke && e.pointerId === activeStroke.pointerId) {
-                    const coords = getArenaCoords(e.clientX, e.clientY);
+                    const coords = getDrawCoords(e.clientX, e.clientY);
                     const pt = { x: Number(coords.x.toFixed(2)), y: Number(coords.y.toFixed(2)) };
                     if (activeStroke.type === 'arrow') {
                         activeStroke.points = [activeStroke.points[0], pt];
@@ -2231,7 +2262,7 @@
                     if (mapTool !== 'draw' && mapTool !== 'arrow') return;
                     if (e.button !== undefined && e.button !== 0) return;
                     e.preventDefault();
-                    const coords = getArenaCoords(e.clientX, e.clientY);
+                    const coords = getDrawCoords(e.clientX, e.clientY);
                     activeStroke = {
                         pointerId: e.pointerId,
                         type: mapTool === 'arrow' ? 'arrow' : 'line',
