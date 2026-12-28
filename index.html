@@ -144,6 +144,71 @@
             filter: invert(84%) sepia(32%) saturate(713%) hue-rotate(359deg) brightness(91%) contrast(88%);
             cursor: pointer;
         }
+        /* Tactical Planning Map */
+        .tactical-arena {
+            background-color: #0b0b0c;
+            background-image:
+                linear-gradient(rgba(10, 10, 12, 0.14), rgba(10, 10, 12, 0.22)),
+                url('map-bg.jpg');
+            background-size: cover;
+            background-position: center center;
+            background-repeat: no-repeat;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .map-token {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            cursor: grab;
+            z-index: 15;
+            transition: transform 0.12s ease, box-shadow 0.15s ease;
+        }
+        .map-token:hover {
+            z-index: 25;
+        }
+        .map-token.dragging {
+            cursor: grabbing;
+            z-index: 40;
+            transform: translate(-50%, -50%) scale(1.16);
+            transition: none;
+        }
+        #tacticalArena.drawing-mode .map-token {
+            pointer-events: none !important;
+        }
+        .map-token.selected .token-badge {
+            box-shadow: 0 0 0 3px #38bdf8, 0 0 18px rgba(56, 189, 248, 0.85) !important;
+        }
+        .map-token.selected .token-pill {
+            border-color: #38bdf8 !important;
+            color: #e0f2fe !important;
+        }
+        #selectionBox {
+            position: absolute;
+            border: 1.5px dashed #f3e5ab;
+            background: rgba(243, 229, 171, 0.14);
+            pointer-events: none;
+            z-index: 35;
+            border-radius: 6px;
+        }
+        .tray-token {
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            cursor: grab;
+        }
+        .tray-token.placed {
+            opacity: 0.42;
+        }
+        .tab-btn.active {
+            background: linear-gradient(135deg, #d4af37 0%, #b5952f 100%);
+            color: #0a0a0a;
+            border-color: rgba(243, 229, 171, 0.6);
+            box-shadow: 0 0 16px rgba(212, 175, 55, 0.3);
+        }
     </style>
 </head>
 <body class="antialiased selection:bg-gold-400 selection:text-obsidian pb-16">
@@ -211,7 +276,7 @@
     </header>
 
     <!-- Main Container -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+    <main id="mainContainer" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6 transition-all duration-200">
 
         <!-- Happy New Year 2027 Banner -->
         <section class="ny-banner-wrap">
@@ -236,6 +301,20 @@
             </div>
         </section>
 
+        <!-- Navigation Tabs -->
+        <nav class="flex items-center gap-2.5 bg-charcoal/85 backdrop-blur-sm p-1.5 rounded-2xl border border-gold-400/25 w-full sm:w-fit">
+            <button id="tabAttendance" onclick="switchView('attendance')" class="tab-btn active flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-semibold border border-transparent transition flex items-center justify-center gap-2">
+                <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+                <span>ระบบเช็คชื่อ</span>
+            </button>
+            <button id="tabMap" onclick="switchView('map')" class="tab-btn flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-semibold text-gold-200 border border-transparent hover:bg-gold-400/10 transition flex items-center justify-center gap-2">
+                <i data-lucide="crosshair" class="w-4 h-4"></i>
+                <span>แมพวางแผน (25 vs 25)</span>
+            </button>
+        </nav>
+
+        <!-- Attendance View Wrapper -->
+        <div id="attendanceView" class="space-y-6">
         <!-- Real-time Summary Cards -->
         <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <!-- Card 1: Main Roster -->
@@ -370,6 +449,164 @@
                 <p class="text-xs text-neutral-500 mt-1">ลองเปลี่ยนคำค้นหาหรือตัวกรองดูนะครับ</p>
             </div>
         </section>
+        </div> <!-- /attendanceView -->
+
+        <!-- Tactical Planning Map View -->
+        <section id="mapView" class="hidden space-y-4">
+            <!-- Map Toolbar -->
+            <div class="bg-charcoal/85 backdrop-blur-sm rounded-2xl p-3.5 sm:p-4 border border-gold-400/25 shadow-xl flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gold-400/15 border border-gold-400/40 flex items-center justify-center shrink-0">
+                        <i data-lucide="map" class="w-5 h-5 text-gold-300"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-display text-base sm:text-lg font-bold gold-text-gradient leading-tight">
+                            แมพวางแผนการเล่น (25 vs 25)
+                        </h2>
+                        <p class="text-[11px] sm:text-xs text-neutral-400">
+                            ลากหรือคลิกชื่อจาก 2 ฝั่งมาวางในวงการวางแผนได้อย่างอิสระ • ดับเบิลคลิกจุดในแมพเพื่อดึงกลับ
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 flex-wrap">
+                    <!-- Mode toggle: Move / Draw / Arrow -->
+                    <div class="flex items-center bg-obsidian rounded-xl p-1 border border-gold-400/25">
+                        <button id="mapModeMoveBtn" onclick="setMapTool('move')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 bg-gold-400 text-obsidian transition">
+                            <i data-lucide="move" class="w-3.5 h-3.5"></i> ย้ายจุด
+                        </button>
+                        <button id="mapModeDrawBtn" onclick="setMapTool('draw')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 text-neutral-300 hover:text-gold-200 transition">
+                            <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i> วาดเส้น
+                        </button>
+                        <button id="mapModeArrowBtn" onclick="setMapTool('arrow')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 text-neutral-300 hover:text-gold-200 transition">
+                            <i data-lucide="move-up-right" class="w-3.5 h-3.5"></i> วาดลูกศร
+                        </button>
+                    </div>
+
+                    <!-- Draw Color Picker -->
+                    <div id="drawColorGroup" class="hidden items-center gap-1.5 bg-obsidian px-2 py-1.5 rounded-xl border border-gold-400/25">
+                        <button onclick="setDrawColor('#f3e5ab')" data-color="#f3e5ab" class="draw-color-btn w-5 h-5 rounded-full bg-[#f3e5ab] ring-2 ring-white/80" title="สีทอง"></button>
+                        <button onclick="setDrawColor('#ef4444')" data-color="#ef4444" class="draw-color-btn w-5 h-5 rounded-full bg-[#ef4444] opacity-75 hover:opacity-100" title="สีแดง"></button>
+                        <button onclick="setDrawColor('#38bdf8')" data-color="#38bdf8" class="draw-color-btn w-5 h-5 rounded-full bg-[#38bdf8] opacity-75 hover:opacity-100" title="สีฟ้า"></button>
+                        <button onclick="setDrawColor('#4ade80')" data-color="#4ade80" class="draw-color-btn w-5 h-5 rounded-full bg-[#4ade80] opacity-75 hover:opacity-100" title="สีเขียว"></button>
+                    </div>
+
+                    <button onclick="undoMapDrawing()" class="px-2.5 py-1.5 rounded-xl bg-obsidian border border-gold-400/25 text-neutral-200 hover:border-gold-400/60 hover:text-gold-200 text-xs font-medium transition flex items-center gap-1" title="ย้อนกลับเส้น/ลูกศรล่าสุด">
+                        <i data-lucide="undo-2" class="w-3.5 h-3.5"></i> ย้อนกลับ
+                    </button>
+                    <button onclick="clearMapDrawings()" class="px-2.5 py-1.5 rounded-xl bg-obsidian border border-gold-400/25 text-neutral-200 hover:border-gold-400/60 hover:text-gold-200 text-xs font-medium transition flex items-center gap-1">
+                        <i data-lucide="eraser" class="w-3.5 h-3.5"></i> ลบเส้น
+                    </button>
+                    <button id="toggleGuidesBtn" onclick="toggleMapGuides()" class="px-2.5 py-1.5 rounded-xl bg-obsidian border border-gold-400/25 text-neutral-200 hover:border-gold-400/60 hover:text-gold-200 text-xs font-medium transition flex items-center gap-1">
+                        <i data-lucide="circle-dashed" class="w-3.5 h-3.5"></i> <span id="guidesBtnText">วงนำสายตา: เปิด</span>
+                    </button>
+                    <button onclick="autoDeployFormation()" class="px-3 py-1.5 rounded-xl bg-gold-400/15 border border-gold-400/40 text-gold-200 hover:bg-gold-400/25 text-xs font-medium transition flex items-center gap-1.5">
+                        <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i> วางทั้ง 2 ฝั่ง
+                    </button>
+                    <button onclick="resetTacticalMap()" class="px-3 py-1.5 rounded-xl bg-red-950/60 border border-red-500/35 text-red-200 hover:bg-red-900/70 text-xs font-medium transition flex items-center gap-1.5">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> รีเซ็ตแมพ
+                    </button>
+                    <button onclick="toggleMapFullscreen()" class="px-2.5 py-1.5 rounded-xl bg-obsidian border border-gold-400/35 text-gold-200 hover:border-gold-400 text-xs font-medium transition flex items-center gap-1" title="ขยายเต็มจอ">
+                        <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i> เต็มจอ
+                    </button>
+                </div>
+            </div>
+
+            <!-- Multi-Select Helper Bar -->
+            <div class="bg-charcoal/75 backdrop-blur-sm rounded-xl px-3.5 py-2 border border-gold-400/20 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-neutral-400 font-medium">เลือกหลายจุด:</span>
+                    <button onclick="selectAllSide('team')" class="px-2.5 py-1 rounded-lg bg-gold-400/15 border border-gold-400/35 text-gold-200 hover:bg-gold-400/25 transition">เลือกทีมเราทั้งหมด</button>
+                    <button onclick="selectAllSide('opp')" class="px-2.5 py-1 rounded-lg bg-red-500/15 border border-red-500/35 text-red-200 hover:bg-red-500/25 transition">เลือกผู้เล่นทั้งหมด</button>
+                    <button onclick="clearTokenSelection()" class="px-2.5 py-1 rounded-lg bg-obsidian border border-neutral-700 text-neutral-300 hover:border-gold-400/40 transition">ยกเลิกการเลือก</button>
+                    <span id="selectedCountBadge" class="hidden px-2.5 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/50 text-sky-200 font-semibold">เลือกอยู่ 0 จุด</span>
+                </div>
+                <span class="text-[11px] text-neutral-400">ลากครอบพื้นที่ว่างในแมพ หรือกด <kbd class="px-1.5 py-0.5 rounded bg-obsidian border border-neutral-700 text-neutral-200">Shift</kbd> + คลิกจุด เพื่อลากพร้อมกัน</span>
+            </div>
+
+            <!-- 3-Column Tactical Board (Expanded Width) -->
+            <div class="grid grid-cols-1 lg:grid-cols-[230px_1fr_180px] gap-3.5 items-start">
+                <!-- Left Tray: Team (Main Roster 25) -->
+                <div class="order-2 lg:order-1 bg-charcoal/85 backdrop-blur-sm rounded-2xl border border-gold-400/30 p-3 shadow-xl">
+                    <div class="flex items-center justify-between mb-2 pb-2 border-b border-gold-400/15">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-2.5 h-2.5 rounded-full bg-gold-400 shadow-[0_0_8px_rgba(212,175,55,0.8)] shrink-0"></span>
+                            <h3 class="font-display text-sm font-semibold text-gold-200 truncate">ทีมเรา (รายชื่อ)</h3>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button onclick="resetSlotAssignments()" title="รีเซ็ตกลับเป็นรายชื่อหลัก 1–25" class="p-1 rounded-lg bg-obsidian border border-gold-400/25 text-neutral-400 hover:text-gold-200 hover:border-gold-400/60 transition">
+                                <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                            </button>
+                            <span id="teamPlacedCount" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-gold-400/15 text-gold-200 border border-gold-400/30">0/25</span>
+                        </div>
+                    </div>
+                    <p class="text-[10px] text-neutral-400 mb-2">กดปุ่ม <span class="text-gold-300">✎</span> เพื่อเลือกรายชื่อใส่แต่ละหมายเลข</p>
+                    <div id="teamTrayList" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-1.5 max-h-[260px] lg:max-h-[760px] overflow-y-auto pr-1">
+                        <!-- Injected via JS -->
+                    </div>
+                </div>
+
+                <!-- Center: Planning Map Arena (16:9 Highway Map) -->
+                <div class="order-1 lg:order-2 flex flex-col items-center gap-2">
+                    <div class="w-full flex items-center justify-between text-[11px] text-neutral-400 px-1">
+                        <span class="inline-flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-gold-400"></span>
+                            ฝั่งทีมเรา (1–25)
+                        </span>
+                        <span class="text-gold-300/80 font-medium">แมพวางแผนการเล่น</span>
+                        <span class="inline-flex items-center gap-1.5">
+                            ฝั่งผู้เล่น (1–25)
+                            <span class="w-2 h-2 rounded-full bg-red-400"></span>
+                        </span>
+                    </div>
+
+                    <div id="tacticalArena" class="tactical-arena relative w-full aspect-[16/9] rounded-2xl border border-gold-400/40 shadow-2xl overflow-hidden">
+                        <!-- Concentric Planning Rings & Crosshair (Toggleable) -->
+                        <svg id="mapGuidesLayer" class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 160 90" preserveAspectRatio="none">
+                            <!-- Center divider line -->
+                            <line x1="80" y1="0" x2="80" y2="90" stroke="rgba(243,229,171,0.32)" stroke-width="0.35" stroke-dasharray="2.5 2"/>
+                            <!-- Horizontal midline -->
+                            <line x1="0" y1="45" x2="160" y2="45" stroke="rgba(243,229,171,0.22)" stroke-width="0.3" stroke-dasharray="2.5 2"/>
+                            <!-- Outer planning circle -->
+                            <circle cx="80" cy="45" r="38" fill="none" stroke="rgba(243,229,171,0.45)" stroke-width="0.45" stroke-dasharray="3 2"/>
+                            <!-- Mid planning circle -->
+                            <circle cx="80" cy="45" r="24" fill="none" stroke="rgba(243,229,171,0.35)" stroke-width="0.35" stroke-dasharray="2 2"/>
+                            <!-- Inner core circle -->
+                            <circle cx="80" cy="45" r="10" fill="rgba(10,10,12,0.12)" stroke="rgba(243,229,171,0.55)" stroke-width="0.45"/>
+                            <circle cx="80" cy="45" r="0.9" fill="rgba(243,229,171,0.85)"/>
+                        </svg>
+
+                        <!-- Drawing & Arrow Canvas Overlay -->
+                        <canvas id="tacticalDrawCanvas" class="absolute inset-0 w-full h-full z-10 pointer-events-none"></canvas>
+
+                        <!-- Box Selection Overlay -->
+                        <div id="selectionBox" class="hidden"></div>
+
+                        <!-- Tokens Layer -->
+                        <div id="tacticalTokensLayer" class="absolute inset-0 z-20 pointer-events-none"></div>
+                    </div>
+
+                    <div class="w-full flex flex-wrap items-center justify-between gap-2 text-[11px] text-neutral-400 px-1">
+                        <span>เคล็ดลับ: เลือก "วาดลูกศร" แล้วลากจากจุดเริ่มไปปลายทาง • ดับเบิลคลิกจุดในแมพเพื่อดึงกลับ</span>
+                        <span id="mapSyncLabel" class="text-gold-300/75">ซิงค์ตำแหน่งอัตโนมัติ</span>
+                    </div>
+                </div>
+
+                <!-- Right Tray: Opponents ("ผู้เล่น" 25) -->
+                <div class="order-3 bg-charcoal/85 backdrop-blur-sm rounded-2xl border border-red-500/30 p-3 shadow-xl">
+                    <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-red-500/15">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.75)]"></span>
+                            <h3 class="font-display text-sm font-semibold text-red-200">ผู้เล่น (25 จุด)</h3>
+                        </div>
+                        <span id="opponentPlacedCount" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-red-500/15 text-red-200 border border-red-500/30">0/25</span>
+                    </div>
+                    <div id="opponentTrayList" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-1.5 max-h-[260px] lg:max-h-[760px] overflow-y-auto pr-1">
+                        <!-- Injected via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
     </main>
 
     <!-- Admin Login Modal -->
@@ -466,6 +703,35 @@
 
     <!-- Toast Container -->
     <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Slot Member Picker Modal (Map View) -->
+    <div id="slotPickerModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="bg-charcoal/95 backdrop-blur-md border border-gold-400/40 rounded-2xl w-full max-w-md p-5 shadow-2xl relative flex flex-col max-h-[85vh]">
+            <button onclick="closeModal('slotPickerModal')" class="absolute top-4 right-4 text-neutral-400 hover:text-gold-300 transition">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <h3 id="slotPickerTitle" class="font-display text-lg font-bold gold-text-gradient flex items-center gap-2 mb-1">
+                <i data-lucide="user-check" class="w-5 h-5 text-gold-400"></i> เลือกรายชื่อสำหรับหมายเลข #1
+            </h3>
+            <p class="text-xs text-neutral-400 mb-3">เลือกสมาชิกจากตัวจริงหรือตัวสำรองมาใส่ตำแหน่งนี้ในแมพได้</p>
+            <div class="relative mb-3">
+                <i data-lucide="search" class="w-4 h-4 text-gold-400/60 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="slotPickerSearch" oninput="renderSlotPickerList()" placeholder="ค้นหาชื่อเล่นหรือชื่อ-นามสกุล..."
+                    class="w-full bg-obsidian border border-gold-400/25 focus:border-gold-400 rounded-xl pl-9 pr-3 py-2 text-xs text-white focus:outline-none">
+            </div>
+            <div id="slotPickerList" class="overflow-y-auto space-y-1.5 pr-1 flex-1">
+                <!-- Injected via JS -->
+            </div>
+            <div class="pt-3 mt-3 border-t border-neutral-800 flex items-center justify-between">
+                <button onclick="selectSlotMember(null)" class="px-3 py-1.5 rounded-xl bg-obsidian border border-gold-400/25 text-neutral-300 hover:text-gold-200 text-xs transition">
+                    ใช้ค่าเริ่มต้นตามหมายเลข
+                </button>
+                <button onclick="closeModal('slotPickerModal')" class="px-4 py-1.5 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-neutral-200 text-xs transition">
+                    ปิด
+                </button>
+            </div>
+        </div>
+    </div>
 
     <!-- Firebase Realtime Database & App Logic -->
     <script>
@@ -627,6 +893,7 @@
 
                 subscribeToRoster();
                 subscribeToAttendance(currentDate);
+                subscribeToTacticalMap();
             } catch (err) {
                 console.error('Firebase init error:', err);
                 setSyncStatus(false, 'กำลังเชื่อมต่อ/ออฟไลน์');
@@ -798,6 +1065,7 @@
             reserveSec.classList.toggle('hidden', filteredReserve.length === 0);
             emptyState.classList.toggle('hidden', filteredMain.length > 0 || filteredReserve.length > 0);
 
+            if (typeof renderTacticalMap === 'function') renderTacticalMap();
             if (window.lucide) lucide.createIcons();
         }
 
@@ -1132,9 +1400,848 @@
             });
 
             initSnowfall();
+            loadTacticalMapLocal();
+            initTacticalMapEvents();
             renderAll();
             initFirebase();
         });
+
+        // ============================================================
+        // Tactical Planning Map (25 Main Roster vs 25 "ผู้เล่น")
+        // ============================================================
+        const MAP_STORAGE_KEY = 'tacticalMapState_v1';
+        let activeView = 'attendance';
+        let mapTool = 'move'; // 'move' | 'draw' | 'arrow'
+        let drawColor = '#f3e5ab';
+        let mapGuidesVisible = true;
+        let activeSlotPickerNum = null;
+        let mapState = {
+            positions: {},       // key: tokenId ("team-1".."team-25", "opp-1".."opp-25"), value: { x: 0..100, y: 0..100 }
+            strokes: [],         // [{ type: 'line'|'arrow', color, points: [{x, y}] }]
+            slotAssignments: {}  // key: "team-1".."team-25", value: member.id
+        };
+        let isMapPointerDown = false;
+        let activeDrag = null; // { tokenId, pointerId, moved, startX, startY, fromTray, startClientCoords, initialPositions }
+        let selectedTokens = new Set();
+        let boxSelect = null;  // { pointerId, startX, startY }
+        let activeStroke = null;
+        let suppressNextTrayClick = false;
+
+        window.switchView = function(view) {
+            activeView = view;
+            const attView = document.getElementById('attendanceView');
+            const mapView = document.getElementById('mapView');
+            const tabAtt = document.getElementById('tabAttendance');
+            const tabMap = document.getElementById('tabMap');
+            const mainEl = document.getElementById('mainContainer');
+
+            const isMap = view === 'map';
+            attView.classList.toggle('hidden', isMap);
+            mapView.classList.toggle('hidden', !isMap);
+            tabAtt.classList.toggle('active', !isMap);
+            tabMap.classList.toggle('active', isMap);
+            tabAtt.classList.toggle('text-gold-200', isMap);
+            tabMap.classList.toggle('text-gold-200', !isMap);
+
+            // Expand main container width on Map view so the tactical map is much larger
+            if (mainEl) {
+                mainEl.classList.toggle('max-w-7xl', !isMap);
+                mainEl.classList.toggle('max-w-[98vw]', isMap);
+            }
+
+            if (isMap) {
+                requestAnimationFrame(() => {
+                    resizeDrawCanvas();
+                    renderTacticalMap();
+                });
+            }
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.toggleMapFullscreen = function() {
+            const arena = document.getElementById('tacticalArena');
+            if (!arena) return;
+            if (!document.fullscreenElement) {
+                arena.requestFullscreen?.().catch(() => {
+                    showToast('เบราว์เซอร์ไม่รองรับโหมดเต็มจอ', 'warning');
+                });
+            } else {
+                document.exitFullscreen?.();
+            }
+        };
+
+        function updateSelectionBadge() {
+            const badge = document.getElementById('selectedCountBadge');
+            if (!badge) return;
+            const count = selectedTokens.size;
+            badge.classList.toggle('hidden', count === 0);
+            badge.textContent = `เลือกอยู่ ${count} จุด`;
+        }
+
+        window.selectAllSide = function(side) {
+            const prefix = side === 'team' ? 'team-' : 'opp-';
+            const placed = Object.keys(mapState.positions || {}).filter(id => id.startsWith(prefix));
+            if (placed.length === 0) {
+                showToast(`ยังไม่มีจุด${side === 'team' ? 'ทีมเรา' : 'ผู้เล่น'}วางอยู่บนแมพ`, 'info');
+                return;
+            }
+            selectedTokens = new Set(placed);
+            renderTacticalMap();
+            showToast(`เลือก${side === 'team' ? 'ทีมเรา' : 'ผู้เล่น'}ทั้งหมด ${placed.length} จุดแล้ว — ลากพร้อมกันได้เลย`, 'success');
+        };
+
+        window.clearTokenSelection = function() {
+            selectedTokens.clear();
+            renderTacticalMap();
+        };
+
+        function getMapTokens() {
+            const mainList = roster
+                .filter(m => m.role === 'main')
+                .sort((a, b) => a.number - b.number);
+            const assignments = mapState.slotAssignments || {};
+
+            const teamTokens = Array.from({ length: 25 }, (_, idx) => {
+                const num = idx + 1;
+                const slotId = `team-${num}`;
+                const assignedId = assignments[slotId];
+                let member = assignedId ? roster.find(m => m.id === assignedId) : null;
+                if (!member) member = mainList.find(m => m.number === num) || mainList[idx] || null;
+
+                const rec = member ? getMemberRecord(member.id) : { status: 'pending' };
+                return {
+                    id: slotId,
+                    side: 'team',
+                    number: num,
+                    memberId: member ? member.id : null,
+                    isCustom: Boolean(assignedId && member),
+                    label: member ? (member.nickname || `#${num}`) : `ทีม ${num}`,
+                    fullName: member ? member.fullName : `ตำแหน่ง ${num}`,
+                    status: rec.status
+                };
+            });
+
+            const oppTokens = Array.from({ length: 25 }, (_, idx) => {
+                const num = idx + 1;
+                return {
+                    id: `opp-${num}`,
+                    side: 'opp',
+                    number: num,
+                    label: `ผู้เล่น ${num}`,
+                    fullName: `ผู้เล่น ${num}`,
+                    status: 'none'
+                };
+            });
+
+            return { teamTokens, oppTokens, all: [...teamTokens, ...oppTokens] };
+        }
+
+        function loadTacticalMapLocal() {
+            try {
+                const raw = localStorage.getItem(MAP_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    mapState = {
+                        positions: parsed.positions && typeof parsed.positions === 'object' ? parsed.positions : {},
+                        strokes: Array.isArray(parsed.strokes) ? parsed.strokes : [],
+                        slotAssignments: parsed.slotAssignments && typeof parsed.slotAssignments === 'object' ? parsed.slotAssignments : {}
+                    };
+                }
+            } catch (e) {
+                console.warn('Map local load error:', e);
+            }
+        }
+
+        function saveTacticalMap() {
+            try {
+                localStorage.setItem(MAP_STORAGE_KEY, JSON.stringify(mapState));
+            } catch (e) {
+                console.warn('Map local save error:', e);
+            }
+            if (db) {
+                db.ref('tacticalMap').set({
+                    positions: mapState.positions || {},
+                    strokes: mapState.strokes || [],
+                    slotAssignments: mapState.slotAssignments || {}
+                }).catch(err => {
+                    console.warn('Map Firebase save error:', err);
+                });
+            }
+        }
+
+        function subscribeToTacticalMap() {
+            if (!db) return;
+            db.ref('tacticalMap').on('value', (snap) => {
+                if (activeDrag || activeStroke) return;
+                const val = snap.val();
+                if (val && typeof val === 'object') {
+                    mapState.positions = val.positions && typeof val.positions === 'object' ? val.positions : {};
+                    mapState.strokes = Array.isArray(val.strokes) ? val.strokes : [];
+                    mapState.slotAssignments = val.slotAssignments && typeof val.slotAssignments === 'object' ? val.slotAssignments : {};
+                    try { localStorage.setItem(MAP_STORAGE_KEY, JSON.stringify(mapState)); } catch (_) {}
+                    renderTacticalMap();
+                }
+            }, (err) => {
+                console.warn('Map Firebase read error:', err);
+            });
+        }
+
+        function renderTacticalMap() {
+            const teamTray = document.getElementById('teamTrayList');
+            const oppTray = document.getElementById('opponentTrayList');
+            const layer = document.getElementById('tacticalTokensLayer');
+            if (!teamTray || !oppTray || !layer) return;
+
+            const { teamTokens, oppTokens, all } = getMapTokens();
+            const pos = mapState.positions || {};
+
+            const teamPlaced = teamTokens.filter(t => pos[t.id]).length;
+            const oppPlaced = oppTokens.filter(t => pos[t.id]).length;
+            document.getElementById('teamPlacedCount').textContent = `${teamPlaced}/25`;
+            document.getElementById('opponentPlacedCount').textContent = `${oppPlaced}/25`;
+
+            teamTray.innerHTML = teamTokens.map(t => {
+                const isPlaced = Boolean(pos[t.id]);
+                const statusDot = t.status === 'present'
+                    ? 'bg-emerald-400'
+                    : (t.status === 'leave' ? 'bg-amber-400' : (t.status === 'absent' ? 'bg-red-400' : 'bg-neutral-600'));
+                return `
+                    <div class="tray-token ${isPlaced ? 'placed' : ''} flex items-center gap-2 px-2 py-1.5 rounded-xl bg-obsidian/90 border ${t.isCustom ? 'border-amber-300/60' : 'border-gold-400/25'} hover:border-gold-400/80 transition"
+                         data-token-id="${t.id}"
+                         onpointerdown="startTrayDrag(event, '${t.id}')"
+                         onclick="handleTrayClick('${t.id}')"
+                         title="${escapeHtml(t.fullName)} — คลิกหรือลากไปวางในแมพ">
+                        <span class="w-6 h-6 rounded-full shrink-0 flex items-center justify-center text-[11px] font-bold bg-gold-400/20 text-gold-200 border border-gold-400/60">${t.number}</span>
+                        <div class="min-w-0 flex-1 leading-tight">
+                            <div class="text-xs font-semibold text-gold-100 truncate">${escapeHtml(t.label)}</div>
+                            <div class="text-[10px] text-neutral-400 truncate">${escapeHtml(t.fullName)}</div>
+                        </div>
+                        <span class="w-1.5 h-1.5 rounded-full shrink-0 ${statusDot}" title="สถานะเช็คชื่อ"></span>
+                        <button type="button"
+                                onpointerdown="event.stopPropagation()"
+                                onclick="event.stopPropagation(); openSlotPickerModal(${t.number})"
+                                class="p-1 rounded-lg bg-gold-400/10 hover:bg-gold-400 hover:text-obsidian text-gold-300 transition shrink-0"
+                                title="เลือกรายชื่อสำหรับหมายเลข #${t.number}">
+                            <i data-lucide="pencil" class="w-3 h-3"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            oppTray.innerHTML = oppTokens.map(t => {
+                const isPlaced = Boolean(pos[t.id]);
+                return `
+                    <div class="tray-token ${isPlaced ? 'placed' : ''} flex items-center gap-2 px-2 py-1.5 rounded-xl bg-obsidian/90 border border-red-500/25 hover:border-red-400/70 transition"
+                         data-token-id="${t.id}"
+                         onpointerdown="startTrayDrag(event, '${t.id}')"
+                         onclick="handleTrayClick('${t.id}')"
+                         title="${escapeHtml(t.label)} — คลิกหรือลากไปวางในวงการวางแผน">
+                        <span class="w-6 h-6 rounded-full shrink-0 flex items-center justify-center text-[11px] font-bold bg-red-500/20 text-red-200 border border-red-400/60">${t.number}</span>
+                        <span class="text-xs text-red-100/90 truncate flex-1">${escapeHtml(t.label)}</span>
+                    </div>
+                `;
+            }).join('');
+
+            // Render placed tokens inside arena
+            layer.innerHTML = all.filter(t => pos[t.id]).map(t => {
+                const p = pos[t.id];
+                const isTeam = t.side === 'team';
+                const badgeCls = isTeam
+                    ? 'bg-obsidian border-2 border-gold-400 text-gold-200 shadow-[0_0_12px_rgba(212,175,55,0.45)]'
+                    : 'bg-obsidian border-2 border-red-500 text-red-200 shadow-[0_0_12px_rgba(239,68,68,0.45)]';
+                const pillCls = isTeam
+                    ? 'bg-obsidian/95 text-gold-100 border border-gold-400/60 shadow-md'
+                    : 'bg-obsidian/95 text-red-100 border border-red-500/50 shadow-md';
+                const shortFirstName = isTeam
+                    ? String(t.fullName || '').replace(/^(นางสาว|นาย|นาง|ด\.ช\.|ด\.ญ\.)\s*/u, '').split(/\s+/)[0]
+                    : '';
+                const mapLabel = isTeam
+                    ? (shortFirstName && shortFirstName !== t.label ? `${t.label} • ${shortFirstName}` : t.label)
+                    : t.label;
+                return `
+                    <div id="map-tok-${t.id}" class="map-token ${selectedTokens.has(t.id) ? 'selected' : ''} pointer-events-auto flex flex-col items-center gap-0.5"
+                         style="left:${p.x}%; top:${p.y}%;"
+                         data-token-id="${t.id}"
+                         onpointerdown="startArenaTokenDrag(event, '${t.id}')"
+                         ondblclick="removeTokenFromMap('${t.id}')"
+                         oncontextmenu="event.preventDefault(); removeTokenFromMap('${t.id}')"
+                         title="${escapeHtml(t.fullName)} (ลากเพื่อย้าย • Shift+คลิก เพื่อเลือกหลายคน • ดับเบิลคลิกเพื่อดึงกลับ)">
+                        <div class="token-badge w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-[11px] sm:text-xs font-display font-bold ${badgeCls}">
+                            ${t.number}
+                        </div>
+                        <span class="token-pill px-1.5 py-[1px] rounded-full text-[9px] sm:text-[10px] font-semibold leading-tight whitespace-nowrap max-w-[132px] truncate ${pillCls}">
+                            ${escapeHtml(mapLabel)}
+                        </span>
+                    </div>
+                `;
+            }).join('');
+
+            updateSelectionBadge();
+            redrawStrokes();
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function getArenaCoords(clientX, clientY) {
+            const arena = document.getElementById('tacticalArena');
+            const rect = arena.getBoundingClientRect();
+            const x = ((clientX - rect.left) / rect.width) * 100;
+            const y = ((clientY - rect.top) / rect.height) * 100;
+            return {
+                x: Math.max(3, Math.min(97, x)),
+                y: Math.max(3, Math.min(97, y)),
+                inside: clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom
+            };
+        }
+
+        window.handleTrayClick = function(tokenId) {
+            if (suppressNextTrayClick) {
+                suppressNextTrayClick = false;
+                return;
+            }
+            if (mapState.positions[tokenId]) {
+                // Already placed: remove back to tray on click
+                delete mapState.positions[tokenId];
+                renderTacticalMap();
+                saveTacticalMap();
+                return;
+            }
+            const isTeam = tokenId.startsWith('team-');
+            const num = parseInt(tokenId.split('-')[1], 10) || 1;
+            const col = (num - 1) % 3;
+            const row = Math.floor((num - 1) / 3);
+            const baseX = isTeam ? (16 + col * 8) : (84 - col * 8);
+            const baseY = Math.max(12, Math.min(88, 16 + row * 8.5));
+            mapState.positions[tokenId] = { x: Number(baseX.toFixed(2)), y: Number(baseY.toFixed(2)) };
+            renderTacticalMap();
+            saveTacticalMap();
+        };
+
+        window.startTrayDrag = function(event, tokenId) {
+            if (event.button !== undefined && event.button !== 0) return;
+            activeDrag = {
+                tokenId,
+                pointerId: event.pointerId,
+                startX: event.clientX,
+                startY: event.clientY,
+                moved: false,
+                fromTray: true
+            };
+            isMapPointerDown = true;
+        };
+
+        window.startArenaTokenDrag = function(event, tokenId) {
+            if (mapTool === 'draw' || mapTool === 'arrow') return;
+            if (event.button !== undefined && event.button !== 0) return;
+            event.stopPropagation();
+            event.preventDefault();
+
+            // Multi-select toggle with Shift / Ctrl / Meta
+            if (event.shiftKey || event.ctrlKey || event.metaKey) {
+                if (selectedTokens.has(tokenId)) {
+                    selectedTokens.delete(tokenId);
+                } else {
+                    selectedTokens.add(tokenId);
+                }
+                renderTacticalMap();
+                return;
+            }
+
+            // If dragging an unselected token, select only it (so group drag works when dragging a selected token)
+            if (!selectedTokens.has(tokenId)) {
+                selectedTokens = new Set([tokenId]);
+            }
+
+            const startCoords = getArenaCoords(event.clientX, event.clientY);
+            const initialPositions = {};
+            selectedTokens.forEach(id => {
+                if (mapState.positions[id]) {
+                    initialPositions[id] = { x: mapState.positions[id].x, y: mapState.positions[id].y };
+                }
+            });
+
+            activeDrag = {
+                tokenId,
+                pointerId: event.pointerId,
+                startX: event.clientX,
+                startY: event.clientY,
+                startCoords,
+                initialPositions,
+                moved: false,
+                fromTray: false
+            };
+            isMapPointerDown = true;
+            selectedTokens.forEach(id => {
+                const el = document.getElementById(`map-tok-${id}`);
+                if (el) {
+                    el.classList.add('dragging');
+                    el.classList.add('selected');
+                }
+            });
+            updateSelectionBadge();
+        };
+
+        window.removeTokenFromMap = function(tokenId) {
+            if (mapState.positions[tokenId]) {
+                delete mapState.positions[tokenId];
+                renderTacticalMap();
+                saveTacticalMap();
+            }
+        };
+
+        window.openSlotPickerModal = function(slotNum) {
+            activeSlotPickerNum = slotNum;
+            const title = document.getElementById('slotPickerTitle');
+            title.innerHTML = `<i data-lucide="user-check" class="w-5 h-5 text-gold-400"></i> เลือกรายชื่อสำหรับหมายเลข #${slotNum}`;
+            const search = document.getElementById('slotPickerSearch');
+            if (search) search.value = '';
+            renderSlotPickerList();
+            openModal('slotPickerModal');
+        };
+
+        window.renderSlotPickerList = function() {
+            const listEl = document.getElementById('slotPickerList');
+            if (!listEl || !activeSlotPickerNum) return;
+            const q = (document.getElementById('slotPickerSearch')?.value || '').trim().toLowerCase();
+            const slotId = `team-${activeSlotPickerNum}`;
+            const currentAssigned = (mapState.slotAssignments || {})[slotId];
+
+            const sorted = [...roster].sort((a, b) => {
+                if (a.role !== b.role) return a.role === 'main' ? -1 : 1;
+                return a.number - b.number;
+            });
+            const filtered = sorted.filter(m => {
+                if (!q) return true;
+                return m.fullName.toLowerCase().includes(q) || m.nickname.toLowerCase().includes(q) || String(m.number).includes(q);
+            });
+
+            listEl.innerHTML = filtered.map(m => {
+                const isMain = m.role === 'main';
+                const badge = isMain ? `${m.number}` : `ส.${m.number}`;
+                const isSelected = currentAssigned === m.id;
+                return `
+                    <button type="button" onclick="selectSlotMember('${m.id}')"
+                        class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl border text-left transition ${isSelected ? 'bg-gold-400/20 border-gold-400 text-gold-100' : 'bg-obsidian/90 border-gold-400/20 hover:border-gold-400/60 text-neutral-100'}">
+                        <span class="w-7 h-7 rounded-lg shrink-0 flex items-center justify-center text-xs font-bold ${isMain ? 'bg-gold-400/15 text-gold-300 border border-gold-400/40' : 'bg-amber-900/30 text-amber-200 border border-amber-400/30'}">${badge}</span>
+                        <div class="min-w-0 flex-1">
+                            <div class="text-xs font-semibold truncate">${escapeHtml(m.nickname)} <span class="text-neutral-400 font-normal">(${escapeHtml(m.fullName)})</span></div>
+                            <div class="text-[10px] text-neutral-400">${isMain ? 'ตัวจริง' : 'ตัวสำรอง'}</div>
+                        </div>
+                        ${isSelected ? '<i data-lucide="check" class="w-4 h-4 text-gold-300 shrink-0"></i>' : ''}
+                    </button>
+                `;
+            }).join('');
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.selectSlotMember = function(memberId) {
+            if (!activeSlotPickerNum) return;
+            if (!mapState.slotAssignments) mapState.slotAssignments = {};
+            const slotId = `team-${activeSlotPickerNum}`;
+            if (memberId) {
+                mapState.slotAssignments[slotId] = memberId;
+                const m = roster.find(x => x.id === memberId);
+                showToast(`ตั้งค่าหมายเลข #${activeSlotPickerNum} เป็น "${m ? m.nickname : ''}" แล้ว`, 'success');
+            } else {
+                delete mapState.slotAssignments[slotId];
+                showToast(`รีเซ็ตหมายเลข #${activeSlotPickerNum} กลับเป็นรายชื่อหลักแล้ว`, 'info');
+            }
+            closeModal('slotPickerModal');
+            renderTacticalMap();
+            if (window.lucide) lucide.createIcons();
+            saveTacticalMap();
+        };
+
+        window.resetSlotAssignments = function() {
+            mapState.slotAssignments = {};
+            renderTacticalMap();
+            if (window.lucide) lucide.createIcons();
+            saveTacticalMap();
+            showToast('รีเซ็ตรายชื่อทั้ง 25 จุดกลับเป็นรายชื่อหลักแล้ว', 'info');
+        };
+
+        window.toggleMapGuides = function() {
+            mapGuidesVisible = !mapGuidesVisible;
+            const guides = document.getElementById('mapGuidesLayer');
+            const txt = document.getElementById('guidesBtnText');
+            if (guides) guides.classList.toggle('hidden', !mapGuidesVisible);
+            if (txt) txt.textContent = mapGuidesVisible ? 'วงนำสายตา: เปิด' : 'วงนำสายตา: ปิด';
+        };
+
+        window.setMapTool = function(tool) {
+            mapTool = tool;
+            const moveBtn = document.getElementById('mapModeMoveBtn');
+            const drawBtn = document.getElementById('mapModeDrawBtn');
+            const arrowBtn = document.getElementById('mapModeArrowBtn');
+            const colorGroup = document.getElementById('drawColorGroup');
+            const canvas = document.getElementById('tacticalDrawCanvas');
+            const arena = document.getElementById('tacticalArena');
+
+            [moveBtn, drawBtn, arrowBtn].forEach(b => {
+                if (!b) return;
+                b.classList.remove('bg-gold-400', 'text-obsidian');
+                b.classList.add('text-neutral-300');
+            });
+
+            const activeBtn = tool === 'draw' ? drawBtn : (tool === 'arrow' ? arrowBtn : moveBtn);
+            if (activeBtn) {
+                activeBtn.classList.add('bg-gold-400', 'text-obsidian');
+                activeBtn.classList.remove('text-neutral-300');
+            }
+
+            if (tool === 'draw' || tool === 'arrow') {
+                colorGroup.classList.remove('hidden');
+                colorGroup.classList.add('flex');
+                canvas.classList.remove('pointer-events-none');
+                canvas.style.cursor = 'crosshair';
+                arena.classList.add('drawing-mode');
+            } else {
+                colorGroup.classList.add('hidden');
+                colorGroup.classList.remove('flex');
+                canvas.classList.add('pointer-events-none');
+                canvas.style.cursor = 'default';
+                arena.classList.remove('drawing-mode');
+            }
+        };
+
+        window.setDrawColor = function(color) {
+            drawColor = color;
+            document.querySelectorAll('.draw-color-btn').forEach(btn => {
+                const isActive = btn.dataset.color === color;
+                btn.classList.toggle('ring-2', isActive);
+                btn.classList.toggle('ring-white/80', isActive);
+                btn.classList.toggle('opacity-75', !isActive);
+            });
+        };
+
+        window.undoMapDrawing = function() {
+            if (!Array.isArray(mapState.strokes) || mapState.strokes.length === 0) {
+                showToast('ไม่มีเส้นหรือลูกศรให้ย้อนกลับ', 'info');
+                return;
+            }
+            mapState.strokes.pop();
+            redrawStrokes();
+            saveTacticalMap();
+            showToast('ย้อนกลับเส้น/ลูกศรล่าสุดแล้ว', 'info');
+        };
+
+        window.clearMapDrawings = function() {
+            mapState.strokes = [];
+            redrawStrokes();
+            saveTacticalMap();
+            showToast('ลบเส้นและลูกศรทั้งหมดแล้ว', 'info');
+        };
+
+        window.autoDeployFormation = function() {
+            const newPos = {};
+            // 25 Team tokens on left arc (3 columns inside the planning circle)
+            const leftCols = [
+                { x: 18, count: 7 },
+                { x: 28, count: 9 },
+                { x: 38, count: 9 }
+            ];
+            let idx = 1;
+            leftCols.forEach(c => {
+                for (let i = 0; i < c.count && idx <= 25; i++, idx++) {
+                    const spread = c.count > 1 ? (i / (c.count - 1)) : 0.5;
+                    const y = c.count === 7 ? (20 + spread * 60) : (14 + spread * 72);
+                    const curve = (Math.abs(spread - 0.5) * 2) * (c.x === 18 ? 7 : 4);
+                    newPos[`team-${idx}`] = { x: Number((c.x + curve).toFixed(2)), y: Number(y.toFixed(2)) };
+                }
+            });
+
+            // 25 Opponent "ผู้เล่น" tokens on right arc (mirrored)
+            const rightCols = [
+                { x: 82, count: 7 },
+                { x: 72, count: 9 },
+                { x: 62, count: 9 }
+            ];
+            idx = 1;
+            rightCols.forEach(c => {
+                for (let i = 0; i < c.count && idx <= 25; i++, idx++) {
+                    const spread = c.count > 1 ? (i / (c.count - 1)) : 0.5;
+                    const y = c.count === 7 ? (20 + spread * 60) : (14 + spread * 72);
+                    const curve = (Math.abs(spread - 0.5) * 2) * (c.x === 82 ? 7 : 4);
+                    newPos[`opp-${idx}`] = { x: Number((c.x - curve).toFixed(2)), y: Number(y.toFixed(2)) };
+                }
+            });
+
+            mapState.positions = newPos;
+            renderTacticalMap();
+            saveTacticalMap();
+            showToast('จัดวางครบ 25 vs 25 ในวงการวางแผนแล้ว!', 'success');
+        };
+
+        window.resetTacticalMap = function() {
+            mapState.positions = {};
+            mapState.strokes = [];
+            renderTacticalMap();
+            saveTacticalMap();
+            showToast('รีเซ็ตแมพวางแผนเรียบร้อยแล้ว', 'info');
+        };
+
+        function resizeDrawCanvas() {
+            const arena = document.getElementById('tacticalArena');
+            const canvas = document.getElementById('tacticalDrawCanvas');
+            if (!arena || !canvas) return;
+            const rect = arena.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) return;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = Math.round(rect.width * dpr);
+            canvas.height = Math.round(rect.height * dpr);
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            redrawStrokes();
+        }
+
+        function redrawStrokes() {
+            const canvas = document.getElementById('tacticalDrawCanvas');
+            const arena = document.getElementById('tacticalArena');
+            if (!canvas || !arena) return;
+            const rect = arena.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) return;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, rect.width, rect.height);
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            const allStrokes = activeStroke ? [...(mapState.strokes || []), activeStroke] : (mapState.strokes || []);
+            for (const s of allStrokes) {
+                if (!s.points || s.points.length < 2) continue;
+                const color = s.color || '#f3e5ab';
+
+                if (s.type === 'arrow') {
+                    const p0 = s.points[0];
+                    const p1 = s.points[s.points.length - 1];
+                    const x1 = (p0.x / 100) * rect.width;
+                    const y1 = (p0.y / 100) * rect.height;
+                    const x2 = (p1.x / 100) * rect.width;
+                    const y2 = (p1.y / 100) * rect.height;
+                    const dx = x2 - x1;
+                    const dy = y2 - y1;
+                    const len = Math.hypot(dx, dy);
+                    if (len < 4) continue;
+
+                    const angle = Math.atan2(dy, dx);
+                    const headLen = Math.min(18, Math.max(11, len * 0.25));
+
+                    // Subtle dark outline so arrows stay legible over bright highway concrete
+                    ctx.beginPath();
+                    ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+                    ctx.lineWidth = 5.4;
+                    ctx.moveTo(x1, y1);
+                    ctx.lineTo(x2 - Math.cos(angle) * (headLen * 0.55), y2 - Math.sin(angle) * (headLen * 0.55));
+                    ctx.stroke();
+
+                    // Main arrow shaft
+                    ctx.beginPath();
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = 3.2;
+                    ctx.moveTo(x1, y1);
+                    ctx.lineTo(x2 - Math.cos(angle) * (headLen * 0.55), y2 - Math.sin(angle) * (headLen * 0.55));
+                    ctx.stroke();
+
+                    // Filled arrowhead
+                    ctx.beginPath();
+                    ctx.fillStyle = color;
+                    ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+                    ctx.lineWidth = 1.4;
+                    ctx.moveTo(x2, y2);
+                    ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6.5), y2 - headLen * Math.sin(angle - Math.PI / 6.5));
+                    ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6.5), y2 - headLen * Math.sin(angle + Math.PI / 6.5));
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                } else {
+                    // Freehand line with subtle shadow for visibility on the photo map
+                    ctx.beginPath();
+                    ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+                    ctx.lineWidth = 4.6;
+                    ctx.moveTo((s.points[0].x / 100) * rect.width, (s.points[0].y / 100) * rect.height);
+                    for (let i = 1; i < s.points.length; i++) {
+                        ctx.lineTo((s.points[i].x / 100) * rect.width, (s.points[i].y / 100) * rect.height);
+                    }
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = 2.8;
+                    ctx.moveTo((s.points[0].x / 100) * rect.width, (s.points[0].y / 100) * rect.height);
+                    for (let i = 1; i < s.points.length; i++) {
+                        ctx.lineTo((s.points[i].x / 100) * rect.width, (s.points[i].y / 100) * rect.height);
+                    }
+                    ctx.stroke();
+                }
+            }
+        }
+
+        function initTacticalMapEvents() {
+            window.addEventListener('resize', () => {
+                if (activeView === 'map') resizeDrawCanvas();
+            });
+
+            window.addEventListener('pointermove', (e) => {
+                if (activeDrag && e.pointerId === activeDrag.pointerId) {
+                    const dist = Math.hypot(e.clientX - activeDrag.startX, e.clientY - activeDrag.startY);
+                    if (dist > 5) activeDrag.moved = true;
+                    if (!activeDrag.moved) return;
+
+                    const coords = getArenaCoords(e.clientX, e.clientY);
+                    if (activeDrag.fromTray) {
+                        if (coords.inside) {
+                            mapState.positions[activeDrag.tokenId] = {
+                                x: Number(coords.x.toFixed(2)),
+                                y: Number(coords.y.toFixed(2))
+                            };
+                            let el = document.getElementById(`map-tok-${activeDrag.tokenId}`);
+                            if (!el) {
+                                renderTacticalMap();
+                                el = document.getElementById(`map-tok-${activeDrag.tokenId}`);
+                            }
+                            if (el) {
+                                el.classList.add('dragging');
+                                el.style.left = `${coords.x}%`;
+                                el.style.top = `${coords.y}%`;
+                            }
+                        }
+                    } else if (activeDrag.initialPositions && activeDrag.startCoords) {
+                        // Group drag: move ALL selected tokens together preserving relative spacing
+                        const dx = coords.x - activeDrag.startCoords.x;
+                        const dy = coords.y - activeDrag.startCoords.y;
+                        for (const [id, initPos] of Object.entries(activeDrag.initialPositions)) {
+                            const nx = Math.max(3, Math.min(97, initPos.x + dx));
+                            const ny = Math.max(3, Math.min(97, initPos.y + dy));
+                            mapState.positions[id] = { x: Number(nx.toFixed(2)), y: Number(ny.toFixed(2)) };
+                            const el = document.getElementById(`map-tok-${id}`);
+                            if (el) {
+                                el.style.left = `${nx}%`;
+                                el.style.top = `${ny}%`;
+                            }
+                        }
+                    }
+                } else if (boxSelect && e.pointerId === boxSelect.pointerId) {
+                    const arena = document.getElementById('tacticalArena');
+                    const box = document.getElementById('selectionBox');
+                    if (!arena || !box) return;
+                    const rect = arena.getBoundingClientRect();
+                    const curX = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+                    const curY = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
+                    const x1 = Math.min(boxSelect.startX, curX);
+                    const y1 = Math.min(boxSelect.startY, curY);
+                    const w = Math.abs(curX - boxSelect.startX);
+                    const h = Math.abs(curY - boxSelect.startY);
+                    box.style.left = `${x1}px`;
+                    box.style.top = `${y1}px`;
+                    box.style.width = `${w}px`;
+                    box.style.height = `${h}px`;
+                    box.classList.remove('hidden');
+
+                    // Live highlight tokens inside the box
+                    const minPx = (x1 / rect.width) * 100;
+                    const maxPx = ((x1 + w) / rect.width) * 100;
+                    const minPy = (y1 / rect.height) * 100;
+                    const maxPy = ((y1 + h) / rect.height) * 100;
+                    const newSel = new Set(boxSelect.keepPrevious ? selectedTokens : []);
+                    for (const [id, p] of Object.entries(mapState.positions || {})) {
+                        if (p.x >= minPx && p.x <= maxPx && p.y >= minPy && p.y <= maxPy) {
+                            newSel.add(id);
+                        }
+                    }
+                    document.querySelectorAll('.map-token').forEach(el => {
+                        el.classList.toggle('selected', newSel.has(el.dataset.tokenId));
+                    });
+                    boxSelect.lastSelection = newSel;
+                } else if (activeStroke && e.pointerId === activeStroke.pointerId) {
+                    const coords = getArenaCoords(e.clientX, e.clientY);
+                    const pt = { x: Number(coords.x.toFixed(2)), y: Number(coords.y.toFixed(2)) };
+                    if (activeStroke.type === 'arrow') {
+                        activeStroke.points = [activeStroke.points[0], pt];
+                    } else {
+                        activeStroke.points.push(pt);
+                    }
+                    redrawStrokes();
+                }
+            });
+
+            const finishPointer = () => {
+                if (activeDrag) {
+                    document.querySelectorAll('.map-token.dragging').forEach(el => el.classList.remove('dragging'));
+                    if (activeDrag.moved) {
+                        if (activeDrag.fromTray) suppressNextTrayClick = true;
+                        renderTacticalMap();
+                        saveTacticalMap();
+                    }
+                    activeDrag = null;
+                    isMapPointerDown = false;
+                }
+                if (boxSelect) {
+                    const box = document.getElementById('selectionBox');
+                    if (box) box.classList.add('hidden');
+                    if (boxSelect.lastSelection) {
+                        selectedTokens = boxSelect.lastSelection;
+                    } else if (!boxSelect.keepPrevious) {
+                        selectedTokens.clear();
+                    }
+                    boxSelect = null;
+                    renderTacticalMap();
+                }
+                if (activeStroke) {
+                    if (activeStroke.points.length >= 2) {
+                        if (!Array.isArray(mapState.strokes)) mapState.strokes = [];
+                        mapState.strokes.push({
+                            type: activeStroke.type || 'line',
+                            color: activeStroke.color,
+                            points: activeStroke.points
+                        });
+                        saveTacticalMap();
+                    }
+                    activeStroke = null;
+                    redrawStrokes();
+                }
+            };
+
+            window.addEventListener('pointerup', finishPointer);
+            window.addEventListener('pointercancel', finishPointer);
+
+            // Box-select on empty area of arena when in move mode
+            const arenaEl = document.getElementById('tacticalArena');
+            if (arenaEl) {
+                arenaEl.addEventListener('pointerdown', (e) => {
+                    if (mapTool !== 'move') return;
+                    if (e.target.closest('.map-token')) return;
+                    if (e.button !== undefined && e.button !== 0) return;
+                    const rect = arenaEl.getBoundingClientRect();
+                    boxSelect = {
+                        pointerId: e.pointerId,
+                        startX: Math.max(0, Math.min(rect.width, e.clientX - rect.left)),
+                        startY: Math.max(0, Math.min(rect.height, e.clientY - rect.top)),
+                        keepPrevious: Boolean(e.shiftKey || e.ctrlKey || e.metaKey),
+                        lastSelection: null
+                    };
+                });
+            }
+
+            // Redraw strokes properly after entering/exiting fullscreen
+            document.addEventListener('fullscreenchange', () => {
+                setTimeout(() => resizeDrawCanvas(), 120);
+            });
+
+            const drawCanvas = document.getElementById('tacticalDrawCanvas');
+            if (drawCanvas) {
+                drawCanvas.addEventListener('pointerdown', (e) => {
+                    if (mapTool !== 'draw' && mapTool !== 'arrow') return;
+                    if (e.button !== undefined && e.button !== 0) return;
+                    e.preventDefault();
+                    const coords = getArenaCoords(e.clientX, e.clientY);
+                    activeStroke = {
+                        pointerId: e.pointerId,
+                        type: mapTool === 'arrow' ? 'arrow' : 'line',
+                        color: drawColor,
+                        points: [{ x: Number(coords.x.toFixed(2)), y: Number(coords.y.toFixed(2)) }]
+                    };
+                    redrawStrokes();
+                });
+            }
+        }
     </script>
 </body>
 </html>
