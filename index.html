@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ระบบเช็คชื่อออนไลน์ | ตัวจริง 25 สำรอง 5</title>
+    <title>Twentyone21st </title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Noto Sans Thai & Kanit -->
@@ -12,6 +12,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Tesseract.js OCR for Radio Screenshot Check-in -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <!-- Firebase Compat SDK v10 -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -209,9 +211,183 @@
             border-color: rgba(243, 229, 171, 0.6);
             box-shadow: 0 0 16px rgba(212, 175, 55, 0.3);
         }
+        /* Futuristic Video Landing Screen */
+        #landingOverlay {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            overflow: hidden;
+            background: #050506;
+            transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.65s;
+        }
+        #landingOverlay.hidden-overlay {
+            opacity: 0;
+            transform: scale(1.03);
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .landing-scanlines {
+            background-image:
+                repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0px, rgba(255, 255, 255, 0.025) 1px, transparent 1px, transparent 3px),
+                linear-gradient(180deg, rgba(5, 5, 7, 0.58) 0%, rgba(5, 5, 7, 0.36) 45%, rgba(5, 5, 7, 0.78) 100%);
+        }
+        .landing-hud-grid {
+            background-image:
+                linear-gradient(rgba(212, 175, 55, 0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(212, 175, 55, 0.06) 1px, transparent 1px);
+            background-size: 56px 56px;
+            mask-image: radial-gradient(circle at center, black 25%, transparent 80%);
+            -webkit-mask-image: radial-gradient(circle at center, black 25%, transparent 80%);
+        }
+        @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        @keyframes spinReverse {
+            from { transform: rotate(360deg); }
+            to { transform: rotate(0deg); }
+        }
+        @keyframes floatCard {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        @keyframes sheenSweep {
+            0% { transform: translateX(-140%) skewX(-18deg); }
+            55%, 100% { transform: translateX(240%) skewX(-18deg); }
+        }
+        .ring-spin-slow { animation: spinSlow 18s linear infinite; }
+        .ring-spin-rev { animation: spinReverse 12s linear infinite; }
+        .landing-card-float { animation: floatCard 6s ease-in-out infinite; }
+        .cta-sheen {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(135deg, #f3e5ab 0%, #d4af37 45%, #aa8220 100%);
+            color: #09090b;
+            box-shadow: 0 0 28px rgba(212, 175, 55, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+            transition: transform 0.22s ease, box-shadow 0.22s ease;
+        }
+        .cta-sheen::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 45%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+            animation: sheenSweep 3.2s ease-in-out infinite;
+        }
+        .cta-sheen:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 0 40px rgba(243, 229, 171, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+        }
+        .cta-sheen:active {
+            transform: translateY(0) scale(0.99);
+        }
+        .hud-corner {
+            position: absolute;
+            width: 22px;
+            height: 22px;
+            border-color: rgba(243, 229, 171, 0.75);
+            pointer-events: none;
+        }
     </style>
 </head>
-<body class="antialiased selection:bg-gold-400 selection:text-obsidian pb-16">
+<body class="antialiased selection:bg-gold-400 selection:text-obsidian pb-16 overflow-hidden">
+
+    <!-- Futuristic Video Landing Overlay -->
+    <section id="landingOverlay" aria-label="หน้าแรกต้อนรับ">
+        <!-- Fullscreen Background Video -->
+        <video id="heroBgVideo" autoplay muted loop playsinline preload="auto"
+               class="absolute inset-0 w-full h-full object-cover scale-[1.02]">
+            <source src="hero-bg.mp4" type="video/mp4">
+        </video>
+
+        <!-- Atmospheric Vignette, Scanlines & Tech Grid -->
+        <div class="landing-scanlines absolute inset-0 pointer-events-none"></div>
+        <div class="landing-hud-grid absolute inset-0 pointer-events-none"></div>
+        <div class="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_center,transparent_18%,rgba(0,0,0,0.78)_100%)]"></div>
+
+        <!-- Outer HUD Corner Frame -->
+        <div class="hud-corner top-5 left-5 border-t-2 border-l-2"></div>
+        <div class="hud-corner top-5 right-5 border-t-2 border-r-2"></div>
+        <div class="hud-corner bottom-5 left-5 border-b-2 border-l-2"></div>
+        <div class="hud-corner bottom-5 right-5 border-b-2 border-r-2"></div>
+
+        <!-- Top HUD Bar -->
+        <div class="absolute top-6 left-1/2 -translate-x-1/2 z-10 flex items-center gap-3 px-4 py-1.5 rounded-full bg-black/55 backdrop-blur-md border border-gold-400/35 text-[11px] sm:text-xs text-gold-100/90 tracking-widest uppercase">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_10px_rgba(52,211,153,0.9)]"></span>
+            <span>System Online</span>
+            <span class="text-gold-400/50">•</span>
+            <span class="text-gold-300 font-semibold">2027 Edition</span>
+        </div>
+
+        <!-- Center Command Card -->
+        <div class="relative z-10 w-full h-full flex items-center justify-center p-4 sm:p-6">
+            <div class="landing-card-float relative w-full max-w-xl rounded-3xl p-[1px] bg-gradient-to-br from-gold-200/75 via-gold-500/25 to-gold-300/60 shadow-[0_24px_90px_rgba(0,0,0,0.9)]">
+                <div class="relative rounded-3xl bg-obsidian/65 backdrop-blur-xl px-6 py-9 sm:px-10 sm:py-11 text-center overflow-hidden">
+                    <!-- Soft inner glow -->
+                    <div class="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-72 h-72 rounded-full bg-gold-400/15 blur-3xl"></div>
+
+                    <!-- Rotating Tech Rings + 21st Logo -->
+                    <div class="relative w-28 h-28 sm:w-32 sm:h-32 mx-auto mb-6 flex items-center justify-center">
+                        <div class="ring-spin-slow absolute inset-0 rounded-full border border-dashed border-gold-300/55"></div>
+                        <div class="ring-spin-rev absolute inset-2 rounded-full border border-gold-400/30 border-t-gold-200 border-b-gold-200/80"></div>
+                        <div class="relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-br from-charcoal/95 to-obsidian/95 border border-gold-400/60 shadow-[0_0_28px_rgba(212,175,55,0.28)] flex items-center justify-center p-3">
+                            <img src="logo-21st.png" alt="21st Logo" class="w-full h-full object-contain drop-shadow-[0_0_12px_rgba(243,229,171,0.5)]">
+                        </div>
+                    </div>
+
+                    <!-- Brand Label -->
+                    <p class="font-display text-xs sm:text-sm tracking-[0.28em] uppercase text-gold-300/90 mb-2">
+                        1 OF 21st • NEVERBROKEAGAIN
+                    </p>
+
+                    <!-- Main Title -->
+                    <h1 class="font-display text-3xl sm:text-4xl font-bold gold-text-gradient leading-tight tracking-wide">
+                        ศูนย์บัญชาการทีม
+                    </h1>
+                    <p class="mt-2.5 text-sm sm:text-base text-neutral-200/85 max-w-md mx-auto leading-relaxed">
+                        ระบบเช็คชื่อออนไลน์ <span class="text-gold-200 font-medium">ตัวจริง 25 • สำรอง 5</span><br class="hidden sm:inline">
+                        พร้อมแมพวางแผนกลยุทธ์แบบ <span class="text-gold-200 font-medium">25 vs 25</span> เรียลไทม์
+                    </p>
+
+                    <!-- Primary Start Button -->
+                    <div class="mt-7 flex flex-col items-center gap-3.5">
+                        <button onclick="enterApp('attendance')"
+                                class="cta-sheen w-full sm:w-auto min-w-[240px] px-8 py-3.5 rounded-2xl font-display font-bold text-base sm:text-lg tracking-wide flex items-center justify-center gap-2.5">
+                            <span>เริ่มต้นใช้งาน</span>
+                            <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                        </button>
+
+                        <!-- Quick-entry buttons -->
+                        <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                            <button onclick="enterApp('attendance')"
+                                    class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-gold-400/15 border border-gold-400/30 hover:border-gold-300/70 text-gold-100 text-xs sm:text-sm font-medium backdrop-blur-md transition flex items-center justify-center gap-2">
+                                <i data-lucide="clipboard-check" class="w-4 h-4 text-gold-300"></i>
+                                <span>เข้าหน้าเช็คชื่อ</span>
+                            </button>
+                            <button onclick="enterApp('map')"
+                                    class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-gold-400/15 border border-gold-400/30 hover:border-gold-300/70 text-gold-100 text-xs sm:text-sm font-medium backdrop-blur-md transition flex items-center justify-center gap-2">
+                                <i data-lucide="crosshair" class="w-4 h-4 text-gold-300"></i>
+                                <span>เข้าแมพวางแผน</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Bottom status chips -->
+                    <div class="mt-6 pt-4 border-t border-gold-400/15 flex items-center justify-center gap-4 text-[11px] text-neutral-400">
+                        <span class="inline-flex items-center gap-1.5">
+                            <i data-lucide="radio" class="w-3.5 h-3.5 text-emerald-400"></i> Real-time Sync
+                        </span>
+                        <span class="text-gold-400/30">|</span>
+                        <span class="inline-flex items-center gap-1.5">
+                            <i data-lucide="shield" class="w-3.5 h-3.5 text-gold-300"></i> Live Database
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
 
     <!-- Snowfall Canvas -->
     <canvas id="snowCanvas" aria-hidden="true"></canvas>
@@ -245,7 +421,7 @@
                 </div>
                 <div>
                     <h1 class="font-display text-xl sm:text-2xl font-bold gold-text-gradient tracking-wide leading-tight">
-                        ระบบเช็คชื่อออนไลน์
+                        Twentyone
                     </h1>
                     <div class="flex items-center gap-2 text-xs text-neutral-400 mt-0.5">
                         <span class="inline-flex items-center gap-1">
@@ -259,6 +435,10 @@
             </div>
 
             <div class="flex items-center gap-2.5 w-full sm:w-auto justify-end flex-wrap">
+                <button onclick="showLandingOverlay()" class="px-3 py-2 rounded-xl bg-charcoal/85 backdrop-blur-sm border border-gold-400/30 text-gold-200 hover:bg-gold-400/10 hover:border-gold-400 transition text-sm font-medium flex items-center gap-1.5 shadow-sm" title="กลับไปหน้าแรก">
+                    <i data-lucide="home" class="w-4 h-4 text-gold-300"></i>
+                    <span>หน้าแรก</span>
+                </button>
                 <button id="toggleSnowBtn" onclick="toggleSnow()" class="px-3 py-2 rounded-xl bg-charcoal/85 backdrop-blur-sm border border-gold-400/35 text-gold-200 hover:bg-gold-400/10 hover:border-gold-400 transition text-sm font-medium flex items-center gap-1.5 shadow-sm" title="เปิด/ปิด หิมะตก">
                     <i data-lucide="snowflake" class="w-4 h-4 text-gold-300"></i>
                     <span id="snowBtnText">หิมะ: เปิด</span>
@@ -398,6 +578,12 @@
                     <input type="text" id="searchInput" placeholder="ค้นหาชื่อ-นามสกุล หรือชื่อเล่น..." 
                         class="w-full bg-obsidian border border-gold-400/25 focus:border-gold-400 rounded-xl pl-10 pr-4 py-2 text-sm text-neutral-100 placeholder:text-neutral-500 focus:outline-none transition">
                 </div>
+
+                <!-- Bulk Radio Screenshot OCR Check-in Button -->
+                <button onclick="openRadioScanModal()" class="px-4 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/50 hover:border-emerald-300 text-emerald-200 text-sm font-semibold transition flex items-center justify-center gap-2 whitespace-nowrap shadow-sm">
+                    <i data-lucide="scan-line" class="w-4 h-4 text-emerald-300"></i>
+                    <span>สแกนรูป Radio เช็คชื่อ</span>
+                </button>
             </div>
 
             <!-- Filter Pills -->
@@ -704,6 +890,115 @@
     <!-- Toast Container -->
     <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
+    <!-- Radio Screenshot OCR Batch Check-in Modal -->
+    <div id="radioScanModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+        <div class="bg-charcoal/95 backdrop-blur-md border border-gold-400/45 rounded-2xl w-full max-w-3xl p-5 sm:p-6 shadow-2xl relative flex flex-col max-h-[90vh]">
+            <button onclick="closeModal('radioScanModal')" class="absolute top-4 right-4 text-neutral-400 hover:text-gold-300 transition">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <div class="flex items-center gap-3 mb-4 pr-8">
+                <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center shrink-0">
+                    <i data-lucide="scan-line" class="w-5 h-5 text-emerald-300"></i>
+                </div>
+                <div class="min-w-0">
+                    <h3 class="font-display text-lg sm:text-xl font-bold gold-text-gradient leading-tight">สแกนรูป Radio เพื่อเช็คชื่อทีเดียวหลายคน</h3>
+                    <p class="text-xs text-neutral-400">อัปโหลด ลากวาง หรือกด <kbd class="px-1.5 py-0.5 rounded bg-obsidian border border-neutral-700 text-neutral-200">Ctrl+V</kbd> วางภาพหน้าจอ Radio เพื่ออ่านรายชื่อและเช็คชื่อพร้อมกัน</p>
+                </div>
+            </div>
+
+            <input type="file" id="radioScanFileInput" accept="image/*" class="hidden" onchange="handleRadioScanFileSelect(event)">
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 overflow-y-auto pr-1 flex-1">
+                <!-- Left: Upload & Preview -->
+                <div class="flex flex-col gap-3">
+                    <div id="radioDropZone"
+                         onclick="document.getElementById('radioScanFileInput').click()"
+                         ondragover="event.preventDefault(); this.classList.add('border-gold-300','bg-gold-400/10')"
+                         ondragleave="this.classList.remove('border-gold-300','bg-gold-400/10')"
+                         ondrop="handleRadioScanDrop(event)"
+                         class="rounded-2xl border-2 border-dashed border-gold-400/35 hover:border-gold-400/75 bg-obsidian/90 transition cursor-pointer overflow-hidden min-h-[220px] flex flex-col items-center justify-center p-4 text-center">
+                        <div id="radioPlaceholder" class="space-y-2">
+                            <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-400/30 flex items-center justify-center mx-auto">
+                                <i data-lucide="image-plus" class="w-6 h-6 text-emerald-300"></i>
+                            </div>
+                            <p class="text-sm font-medium text-gold-100">คลิกเลือกรูป Radio หรือลากมาวาง</p>
+                            <p class="text-[11px] text-neutral-400">รองรับภาพรายชื่อวิทยุในเกม (เช่น RADIO 05) • กด <kbd class="px-1.5 py-0.5 rounded bg-charcoal border border-neutral-700 text-neutral-200">Ctrl+V</kbd> วางได้ทันที</p>
+                        </div>
+                        <img id="radioPreviewImg" src="" alt="ภาพ Radio ที่อัปโหลด" class="hidden w-full max-h-[300px] object-contain rounded-xl">
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div id="radioProgressWrap" class="hidden bg-obsidian border border-gold-400/25 rounded-xl p-3 space-y-2">
+                        <div class="flex items-center justify-between text-xs">
+                            <span id="radioProgressLabel" class="text-gold-200 font-medium">กำลังอ่านชื่อจากรูปภาพ...</span>
+                            <span id="radioProgressPct" class="text-emerald-300 font-semibold">0%</span>
+                        </div>
+                        <div class="w-full bg-neutral-800 rounded-full h-2 overflow-hidden">
+                            <div id="radioProgressBar" class="bg-gradient-to-r from-emerald-500 to-gold-300 h-2 rounded-full transition-all duration-200" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Actions under preview -->
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="document.getElementById('radioScanFileInput').click()" class="flex-1 px-3 py-2 rounded-xl bg-obsidian border border-gold-400/30 text-gold-200 hover:border-gold-400 text-xs font-medium transition flex items-center justify-center gap-1.5">
+                            <i data-lucide="upload" class="w-3.5 h-3.5"></i> เลือกรูปใหม่
+                        </button>
+                        <button type="button" id="radioRescanBtn" onclick="rescanRadioImage()" class="hidden px-3 py-2 rounded-xl bg-gold-400/15 border border-gold-400/40 text-gold-200 hover:bg-gold-400/25 text-xs font-medium transition flex items-center gap-1.5">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> สแกนอีกครั้ง
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right: Detected Names & Matches -->
+                <div class="flex flex-col bg-obsidian/70 border border-gold-400/20 rounded-2xl p-3.5 min-h-[260px]">
+                    <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-neutral-800">
+                        <span class="text-xs font-semibold text-gold-200 flex items-center gap-1.5">
+                            <i data-lucide="users" class="w-3.5 h-3.5 text-gold-300"></i>
+                            รายชื่อที่ตรวจพบ
+                        </span>
+                        <span id="radioMatchSummary" class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                            รออัปโหลดรูป
+                        </span>
+                    </div>
+
+                    <div id="radioResultsList" class="space-y-2 overflow-y-auto flex-1 pr-1 text-xs">
+                        <div class="h-full flex flex-col items-center justify-center text-center text-neutral-500 py-8">
+                            <i data-lucide="radio" class="w-8 h-8 text-gold-400/30 mb-2"></i>
+                            <p>อัปโหลดหรือวางรูป Radio ทางซ้าย</p>
+                            <p class="text-[11px] mt-1">ระบบจะอ่านชื่อและจับคู่กับรายชื่อให้อัตโนมัติ</p>
+                        </div>
+                    </div>
+
+                    <!-- Manual quick-paste box (fallback if OCR misses a letter) -->
+                    <details class="mt-2.5 pt-2 border-t border-neutral-800">
+                        <summary class="text-[11px] text-neutral-400 hover:text-gold-200 cursor-pointer select-none">แก้ไขข้อความที่สแกน / วางรายชื่อเอง</summary>
+                        <textarea id="radioRawTextInput" rows="3" placeholder="เช่น&#10;Wesson Aeng&#10;Chathai Diamond"
+                            class="w-full mt-2 bg-charcoal border border-gold-400/25 focus:border-gold-400 rounded-xl p-2 text-xs text-white focus:outline-none"></textarea>
+                        <button type="button" onclick="parseAndRenderRadioLines(document.getElementById('radioRawTextInput').value)"
+                            class="mt-1.5 px-3 py-1 rounded-lg bg-gold-400/15 border border-gold-400/35 text-gold-200 hover:bg-gold-400/25 text-[11px] font-medium transition">
+                            จับคู่รายชื่อใหม่
+                        </button>
+                    </details>
+                </div>
+            </div>
+
+            <!-- Footer Buttons -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-4 mt-4 border-t border-neutral-800">
+                <span class="text-[11px] text-neutral-400">ติ๊กเลือก/เอาออกได้ก่อนกดยืนยันเช็คชื่อ</span>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeModal('radioScanModal')" class="px-4 py-2 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-neutral-300 text-xs sm:text-sm transition">
+                        ปิด
+                    </button>
+                    <button type="button" id="radioConfirmBatchBtn" onclick="confirmRadioBatchCheckIn()" disabled
+                            class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed text-obsidian font-bold text-xs sm:text-sm transition flex items-center gap-1.5 shadow-lg shadow-emerald-500/20">
+                        <i data-lucide="check-check" class="w-4 h-4"></i>
+                        <span id="radioConfirmBtnText">เช็คชื่อที่เลือก (0 คน)</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Slot Member Picker Modal (Map View) -->
     <div id="slotPickerModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
         <div class="bg-charcoal/95 backdrop-blur-md border border-gold-400/40 rounded-2xl w-full max-w-md p-5 shadow-2xl relative flex flex-col max-h-[85vh]">
@@ -956,6 +1251,357 @@
             return dayRecords[memberId] || { status: 'pending', time: null };
         }
 
+        // ============================================================
+        // Radio Screenshot OCR Batch Check-in (Tesseract.js in-browser)
+        // ============================================================
+        let radioLastImageDataUrl = null;
+        let radioDetectedItems = []; // [{ raw, clean, memberId, score, checked }]
+        let radioScanRunning = false;
+
+        window.openRadioScanModal = function() {
+            openModal('radioScanModal');
+        };
+
+        window.handleRadioScanFileSelect = function(event) {
+            const file = event.target.files && event.target.files[0];
+            if (file) startRadioScanFromFile(file);
+        };
+
+        window.handleRadioScanDrop = function(event) {
+            event.preventDefault();
+            event.currentTarget.classList.remove('border-gold-300', 'bg-gold-400/10');
+            const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                startRadioScanFromFile(file);
+            } else {
+                showToast('กรุณาเลือกไฟล์รูปภาพเท่านั้น', 'warning');
+            }
+        };
+
+        // Allow Ctrl+V pasting a Radio screenshot directly when the modal is open
+        document.addEventListener('paste', (e) => {
+            const modal = document.getElementById('radioScanModal');
+            if (!modal || modal.classList.contains('hidden')) return;
+            const items = e.clipboardData && e.clipboardData.items;
+            if (!items) return;
+            for (const item of items) {
+                if (item.type.startsWith('image/')) {
+                    const file = item.getAsFile();
+                    if (file) {
+                        startRadioScanFromFile(file);
+                        e.preventDefault();
+                    }
+                    break;
+                }
+            }
+        });
+
+        function startRadioScanFromFile(file) {
+            if (!file.type.startsWith('image/')) {
+                showToast('กรุณาเลือกไฟล์รูปภาพเท่านั้น', 'warning');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                radioLastImageDataUrl = e.target.result;
+                const preview = document.getElementById('radioPreviewImg');
+                const placeholder = document.getElementById('radioPlaceholder');
+                const rescanBtn = document.getElementById('radioRescanBtn');
+                preview.src = radioLastImageDataUrl;
+                preview.classList.remove('hidden');
+                placeholder.classList.add('hidden');
+                if (rescanBtn) rescanBtn.classList.remove('hidden');
+                runRadioOCR(radioLastImageDataUrl);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        window.rescanRadioImage = function() {
+            if (radioLastImageDataUrl && !radioScanRunning) {
+                runRadioOCR(radioLastImageDataUrl);
+            }
+        };
+
+        // Upscale + invert white-on-dark FiveM radio UI text -> crisp black-on-white for high OCR accuracy
+        function preprocessRadioImage(dataUrl) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => {
+                    const scale = Math.min(3, Math.max(2, 1200 / Math.max(1, img.width)));
+                    const w = Math.round(img.width * scale);
+                    const h = Math.round(img.height * scale);
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.imageSmoothingQuality = 'high';
+                    ctx.drawImage(img, 0, 0, w, h);
+
+                    const imgData = ctx.getImageData(0, 0, w, h);
+                    const d = imgData.data;
+                    for (let i = 0; i < d.length; i += 4) {
+                        // Luminance of original pixel
+                        const lum = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+                        // White text on dark radio bar -> invert & threshold sharply to black text on white bg
+                        const v = lum > 158 ? 0 : 255;
+                        d[i] = v;
+                        d[i + 1] = v;
+                        d[i + 2] = v;
+                        d[i + 3] = 255;
+                    }
+                    ctx.putImageData(imgData, 0, 0);
+                    resolve(canvas.toDataURL('image/png'));
+                };
+                img.onerror = reject;
+                img.src = dataUrl;
+            });
+        }
+
+        async function runRadioOCR(dataUrl) {
+            if (typeof Tesseract === 'undefined') {
+                showToast('ยังโหลดไลบรารี OCR ไม่เสร็จ กรุณารอสักครู่แล้วลองใหม่', 'error');
+                return;
+            }
+            radioScanRunning = true;
+            const progWrap = document.getElementById('radioProgressWrap');
+            const progBar = document.getElementById('radioProgressBar');
+            const progPct = document.getElementById('radioProgressPct');
+            const progLabel = document.getElementById('radioProgressLabel');
+            const summary = document.getElementById('radioMatchSummary');
+
+            progWrap.classList.remove('hidden');
+            progBar.style.width = '5%';
+            progPct.textContent = '5%';
+            progLabel.textContent = 'กำลังปรับคมชัดภาพ Radio...';
+            summary.textContent = 'กำลังสแกน...';
+
+            try {
+                const processedUrl = await preprocessRadioImage(dataUrl);
+                const result = await Tesseract.recognize(processedUrl, 'eng', {
+                    logger: (m) => {
+                        if (m.status === 'recognizing text') {
+                            const pct = Math.min(99, Math.max(10, Math.round(m.progress * 100)));
+                            progBar.style.width = `${pct}%`;
+                            progPct.textContent = `${pct}%`;
+                            progLabel.textContent = 'กำลังอ่านรายชื่อจากภาพ...';
+                        } else if (m.status) {
+                            progLabel.textContent = 'กำลังเตรียมตัวอ่านข้อความ OCR...';
+                        }
+                    }
+                });
+
+                const rawText = (result && result.data && result.data.text) ? result.data.text : '';
+                const rawInput = document.getElementById('radioRawTextInput');
+                if (rawInput) rawInput.value = rawText.trim();
+
+                progBar.style.width = '100%';
+                progPct.textContent = '100%';
+                progLabel.textContent = 'สแกนเสร็จสิ้น!';
+
+                parseAndRenderRadioLines(rawText);
+            } catch (err) {
+                console.error('Radio OCR error:', err);
+                showToast('สแกนรูปไม่สำเร็จ กรุณาลองรูปที่ชัดขึ้นหรือวางชื่อเอง', 'error');
+                summary.textContent = 'สแกนไม่สำเร็จ';
+            } finally {
+                radioScanRunning = false;
+            }
+        }
+
+        function normalizeName(str) {
+            return String(str || '')
+                .toLowerCase()
+                .replace(/[^a-z0-9ก-๙\s]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function levenshtein(a, b) {
+            const m = a.length, n = b.length;
+            if (m === 0) return n;
+            if (n === 0) return m;
+            const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+            for (let i = 0; i <= m; i++) dp[i][0] = i;
+            for (let j = 0; j <= n; j++) dp[0][j] = j;
+            for (let i = 1; i <= m; i++) {
+                for (let j = 1; j <= n; j++) {
+                    const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+                    dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+                }
+            }
+            return dp[m][n];
+        }
+
+        function similarityScore(a, b) {
+            const na = normalizeName(a);
+            const nb = normalizeName(b);
+            if (!na || !nb) return 0;
+            if (na === nb) return 1;
+            if (na.includes(nb) || nb.includes(na)) return 0.9;
+            const dist = levenshtein(na, nb);
+            return Math.max(0, 1 - dist / Math.max(na.length, nb.length));
+        }
+
+        function findBestRosterMatch(lineText) {
+            let best = null;
+            let bestScore = 0;
+            const normLine = normalizeName(lineText);
+            if (!normLine) return { member: null, score: 0 };
+
+            const lineTokens = normLine.split(' ').filter(w => w.length >= 2);
+            for (const m of roster) {
+                const sFull = similarityScore(normLine, m.fullName);
+                const sNick = similarityScore(normLine, m.nickname);
+                let sToken = 0;
+                const memberFull = normalizeName(m.fullName);
+                for (const tok of lineTokens) {
+                    if (tok.length >= 3 && memberFull.includes(tok)) {
+                        sToken = Math.max(sToken, 0.72);
+                    }
+                }
+                const score = Math.max(sFull, sNick, sToken);
+                if (score > bestScore) {
+                    bestScore = score;
+                    best = m;
+                }
+            }
+            return bestScore >= 0.56 ? { member: best, score: bestScore } : { member: null, score: bestScore };
+        }
+
+        window.parseAndRenderRadioLines = function(rawText) {
+            const lines = String(rawText || '').split(/\r?\n/);
+            const ignoreRe = /\b(radio|hide|ctrl|notif|notify|press|muted)\b/i;
+            const cleaned = [];
+            const seen = new Set();
+
+            for (const rawLine of lines) {
+                let s = rawLine.trim();
+                if (!s) continue;
+                if (ignoreRe.test(s)) continue;
+                // Remove leading mic glyph / garbage symbols and trailing numeric player IDs (e.g. 1564, 2300)
+                s = s.replace(/^[^A-Za-zก-๙]+/, '');
+                s = s.replace(/\s+\d{2,6}\s*[^A-Za-zก-๙]*$/, '');
+                s = s.replace(/[^\w\sก-๙'-]/g, ' ').replace(/\s+/g, ' ').trim();
+                if (s.length < 3) continue;
+                // Skip pure numbers or UI noise
+                if (/^\d+$/.test(s)) continue;
+                const key = s.toLowerCase();
+                if (seen.has(key)) continue;
+                seen.add(key);
+
+                const match = findBestRosterMatch(s);
+                cleaned.push({
+                    raw: rawLine.trim(),
+                    clean: s,
+                    memberId: match.member ? match.member.id : '',
+                    score: match.score,
+                    checked: Boolean(match.member)
+                });
+            }
+
+            radioDetectedItems = cleaned;
+            renderRadioResultsList();
+        };
+
+        function renderRadioResultsList() {
+            const listEl = document.getElementById('radioResultsList');
+            const summary = document.getElementById('radioMatchSummary');
+            const confirmBtn = document.getElementById('radioConfirmBatchBtn');
+            const confirmTxt = document.getElementById('radioConfirmBtnText');
+            if (!listEl) return;
+
+            if (radioDetectedItems.length === 0) {
+                listEl.innerHTML = `<div class="text-center text-neutral-400 py-8">ไม่พบรายชื่อที่ชัดเจนในภาพ ลองใช้รูปที่ชัดขึ้นหรือพิมพ์แก้ด้านล่างครับ</div>`;
+                summary.textContent = 'พบ 0 รายชื่อ';
+                confirmBtn.disabled = true;
+                confirmTxt.textContent = 'เช็คชื่อที่เลือก (0 คน)';
+                return;
+            }
+
+            const sortedRoster = [...roster].sort((a, b) => {
+                if (a.role !== b.role) return a.role === 'main' ? -1 : 1;
+                return a.number - b.number;
+            });
+
+            listEl.innerHTML = radioDetectedItems.map((item, idx) => {
+                const isMatched = Boolean(item.memberId);
+                const opts = `<option value="">— เลือกสมาชิกด้วยตัวเอง —</option>` + sortedRoster.map(m => {
+                    const badge = m.role === 'main' ? `#${m.number}` : `ส.${m.number}`;
+                    return `<option value="${m.id}" ${item.memberId === m.id ? 'selected' : ''}>${badge} ${escapeHtml(m.nickname)} (${escapeHtml(m.fullName)})</option>`;
+                }).join('');
+
+                return `
+                    <div class="rounded-xl p-2.5 border ${isMatched ? 'bg-emerald-500/10 border-emerald-500/35' : 'bg-charcoal/80 border-amber-500/30'} flex flex-col gap-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="flex items-center gap-2 cursor-pointer min-w-0 flex-1">
+                                <input type="checkbox" ${item.checked && isMatched ? 'checked' : ''} ${!isMatched ? 'disabled' : ''}
+                                       onchange="toggleRadioItemChecked(${idx}, this.checked)"
+                                       class="w-4 h-4 accent-emerald-400 rounded cursor-pointer">
+                                <span class="font-semibold text-neutral-100 truncate">${escapeHtml(item.clean)}</span>
+                            </label>
+                            <span class="text-[10px] px-1.5 py-0.5 rounded-full shrink-0 ${isMatched ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">
+                                ${isMatched ? `ตรง ${Math.round(item.score * 100)}%` : 'ยังไม่ตรง'}
+                            </span>
+                        </div>
+                        <select onchange="assignRadioItemMember(${idx}, this.value)"
+                                class="w-full bg-obsidian border border-gold-400/25 focus:border-gold-400 rounded-lg px-2 py-1 text-[11px] text-neutral-100 focus:outline-none">
+                            ${opts}
+                        </select>
+                    </div>
+                `;
+            }).join('');
+
+            const selectedIds = new Set(radioDetectedItems.filter(x => x.checked && x.memberId).map(x => x.memberId));
+            const matchedCount = radioDetectedItems.filter(x => x.memberId).length;
+            summary.textContent = `พบ ${radioDetectedItems.length} ชื่อ • จับคู่ได้ ${matchedCount}`;
+            confirmBtn.disabled = selectedIds.size === 0;
+            confirmTxt.textContent = `เช็คชื่อที่เลือก (${selectedIds.size} คน)`;
+            if (window.lucide) lucide.createIcons();
+        }
+
+        window.toggleRadioItemChecked = function(idx, isChecked) {
+            if (!radioDetectedItems[idx]) return;
+            radioDetectedItems[idx].checked = isChecked;
+            const selectedIds = new Set(radioDetectedItems.filter(x => x.checked && x.memberId).map(x => x.memberId));
+            document.getElementById('radioConfirmBatchBtn').disabled = selectedIds.size === 0;
+            document.getElementById('radioConfirmBtnText').textContent = `เช็คชื่อที่เลือก (${selectedIds.size} คน)`;
+        };
+
+        window.assignRadioItemMember = function(idx, memberId) {
+            if (!radioDetectedItems[idx]) return;
+            radioDetectedItems[idx].memberId = memberId;
+            radioDetectedItems[idx].checked = Boolean(memberId);
+            radioDetectedItems[idx].score = memberId ? 1 : 0;
+            renderRadioResultsList();
+        };
+
+        window.confirmRadioBatchCheckIn = async function() {
+            const selectedIds = [...new Set(radioDetectedItems.filter(x => x.checked && x.memberId).map(x => x.memberId))];
+            if (selectedIds.length === 0) return;
+
+            const timeStr = getCurrentTimeStr();
+            if (!attendanceByDate[currentDate]) attendanceByDate[currentDate] = {};
+            const updates = {};
+            for (const id of selectedIds) {
+                const record = { status: 'present', time: timeStr };
+                attendanceByDate[currentDate][id] = record;
+                updates[id] = record;
+            }
+
+            closeModal('radioScanModal');
+            renderAll();
+            showToast(`เช็คชื่อจากรูป Radio สำเร็จ ${selectedIds.length} คน (${timeStr} น.)`, 'success');
+
+            if (db) {
+                try {
+                    await db.ref(`attendance/${currentDate}`).update(updates);
+                } catch (err) {
+                    console.error('Batch check-in error:', err);
+                    showToast('บันทึกข้อมูลออนไลน์ไม่สำเร็จ', 'error');
+                }
+            }
+        };
         window.setMemberStatus = async function(memberId, newStatus) {
             if (!attendanceByDate[currentDate]) attendanceByDate[currentDate] = {};
             const currentRec = getMemberRecord(memberId);
@@ -1426,6 +2072,29 @@
         let boxSelect = null;  // { pointerId, startX, startY }
         let activeStroke = null;
         let suppressNextTrayClick = false;
+
+        window.enterApp = function(targetView = 'attendance') {
+            const overlay = document.getElementById('landingOverlay');
+            const vid = document.getElementById('heroBgVideo');
+            if (typeof switchView === 'function') switchView(targetView);
+            if (overlay) overlay.classList.add('hidden-overlay');
+            document.body.classList.remove('overflow-hidden');
+            // Pause background video after fade-out to save GPU/battery
+            setTimeout(() => {
+                if (overlay && overlay.classList.contains('hidden-overlay') && vid) {
+                    vid.pause();
+                }
+            }, 700);
+        };
+
+        window.showLandingOverlay = function() {
+            const overlay = document.getElementById('landingOverlay');
+            const vid = document.getElementById('heroBgVideo');
+            if (vid) vid.play().catch(() => {});
+            if (overlay) overlay.classList.remove('hidden-overlay');
+            document.body.classList.add('overflow-hidden');
+            if (window.lucide) lucide.createIcons();
+        };
 
         window.switchView = function(view) {
             activeView = view;
