@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Twentyone21st </title>
+    <title>TwentyOne21st </title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Noto Sans Thai & Kanit -->
@@ -228,16 +228,16 @@
         }
         .landing-scanlines {
             background-image:
-                repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0px, rgba(255, 255, 255, 0.025) 1px, transparent 1px, transparent 3px),
-                linear-gradient(180deg, rgba(5, 5, 7, 0.58) 0%, rgba(5, 5, 7, 0.36) 45%, rgba(5, 5, 7, 0.78) 100%);
+                repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.012) 0px, rgba(255, 255, 255, 0.012) 1px, transparent 1px, transparent 4px),
+                linear-gradient(180deg, rgba(5, 5, 7, 0.36) 0%, rgba(5, 5, 7, 0.14) 45%, rgba(5, 5, 7, 0.56) 100%);
         }
         .landing-hud-grid {
             background-image:
-                linear-gradient(rgba(212, 175, 55, 0.06) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(212, 175, 55, 0.06) 1px, transparent 1px);
-            background-size: 56px 56px;
-            mask-image: radial-gradient(circle at center, black 25%, transparent 80%);
-            -webkit-mask-image: radial-gradient(circle at center, black 25%, transparent 80%);
+                linear-gradient(rgba(212, 175, 55, 0.035) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(212, 175, 55, 0.035) 1px, transparent 1px);
+            background-size: 64px 64px;
+            mask-image: radial-gradient(circle at center, black 15%, transparent 72%);
+            -webkit-mask-image: radial-gradient(circle at center, black 15%, transparent 72%);
         }
         @keyframes spinSlow {
             from { transform: rotate(0deg); }
@@ -261,10 +261,12 @@
         .cta-sheen {
             position: relative;
             overflow: hidden;
-            background: linear-gradient(135deg, #f3e5ab 0%, #d4af37 45%, #aa8220 100%);
+            background: linear-gradient(135deg, rgba(243, 229, 171, 0.88) 0%, rgba(212, 175, 55, 0.82) 50%, rgba(170, 130, 32, 0.85) 100%);
             color: #09090b;
-            box-shadow: 0 0 28px rgba(212, 175, 55, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.55);
-            transition: transform 0.22s ease, box-shadow 0.22s ease;
+            border: 1px solid rgba(255, 244, 196, 0.55);
+            backdrop-filter: blur(6px);
+            box-shadow: 0 0 26px rgba(212, 175, 55, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+            transition: transform 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
         }
         .cta-sheen::after {
             content: "";
@@ -287,7 +289,7 @@
             position: absolute;
             width: 22px;
             height: 22px;
-            border-color: rgba(243, 229, 171, 0.75);
+            border-color: rgba(243, 229, 171, 0.38);
             pointer-events: none;
         }
     </style>
@@ -314,41 +316,39 @@
         <div class="hud-corner bottom-5 right-5 border-b-2 border-r-2"></div>
 
         <!-- Top HUD Bar -->
-        <div class="absolute top-6 left-1/2 -translate-x-1/2 z-10 flex items-center gap-3 px-4 py-1.5 rounded-full bg-black/55 backdrop-blur-md border border-gold-400/35 text-[11px] sm:text-xs text-gold-100/90 tracking-widest uppercase">
+        <div class="absolute top-6 left-1/2 -translate-x-1/2 z-10 flex items-center gap-3 px-4 py-1.5 rounded-full bg-black/30 backdrop-blur-md border border-gold-200/20 text-[11px] sm:text-xs text-gold-100/90 tracking-widest uppercase">
             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_10px_rgba(52,211,153,0.9)]"></span>
             <span>System Online</span>
-            <span class="text-gold-400/50">•</span>
-            <span class="text-gold-300 font-semibold">2027 Edition</span>
+            <span class="text-gold-300/40">•</span>
+            <span class="text-gold-200 font-semibold">2027 Edition</span>
         </div>
 
-        <!-- Center Command Card -->
+        <!-- Center Command Card (Translucent Glass blended with Video) -->
         <div class="relative z-10 w-full h-full flex items-center justify-center p-4 sm:p-6">
-            <div class="landing-card-float relative w-full max-w-xl rounded-3xl p-[1px] bg-gradient-to-br from-gold-200/75 via-gold-500/25 to-gold-300/60 shadow-[0_24px_90px_rgba(0,0,0,0.9)]">
-                <div class="relative rounded-3xl bg-obsidian/65 backdrop-blur-xl px-6 py-9 sm:px-10 sm:py-11 text-center overflow-hidden">
-                    <!-- Soft inner glow -->
-                    <div class="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-72 h-72 rounded-full bg-gold-400/15 blur-3xl"></div>
+            <div class="landing-card-float relative w-full max-w-xl rounded-3xl p-[1px] bg-gradient-to-br from-gold-200/30 via-transparent to-gold-300/20 shadow-[0_18px_60px_rgba(0,0,0,0.45)]">
+                <div class="relative rounded-3xl bg-black/20 backdrop-blur-[4px] border border-white/[0.06] px-6 py-9 sm:px-10 sm:py-11 text-center overflow-hidden">
 
                     <!-- Rotating Tech Rings + 21st Logo -->
                     <div class="relative w-28 h-28 sm:w-32 sm:h-32 mx-auto mb-6 flex items-center justify-center">
-                        <div class="ring-spin-slow absolute inset-0 rounded-full border border-dashed border-gold-300/55"></div>
-                        <div class="ring-spin-rev absolute inset-2 rounded-full border border-gold-400/30 border-t-gold-200 border-b-gold-200/80"></div>
-                        <div class="relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-br from-charcoal/95 to-obsidian/95 border border-gold-400/60 shadow-[0_0_28px_rgba(212,175,55,0.28)] flex items-center justify-center p-3">
-                            <img src="logo-21st.png" alt="21st Logo" class="w-full h-full object-contain drop-shadow-[0_0_12px_rgba(243,229,171,0.5)]">
+                        <div class="ring-spin-slow absolute inset-0 rounded-full border border-dashed border-gold-200/35"></div>
+                        <div class="ring-spin-rev absolute inset-2 rounded-full border border-gold-300/15 border-t-gold-200/60 border-b-gold-200/45"></div>
+                        <div class="relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-black/35 backdrop-blur-sm border border-gold-300/35 shadow-[0_0_24px_rgba(212,175,55,0.2)] flex items-center justify-center p-3">
+                            <img src="logo-21st.png" alt="21st Logo" class="w-full h-full object-contain drop-shadow-[0_0_14px_rgba(243,229,171,0.55)]">
                         </div>
                     </div>
 
                     <!-- Brand Label -->
-                    <p class="font-display text-xs sm:text-sm tracking-[0.28em] uppercase text-gold-300/90 mb-2">
+                    <p class="font-display text-xs sm:text-sm tracking-[0.28em] uppercase text-gold-200/90 drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] mb-2">
                         1 OF 21st • NEVERBROKEAGAIN
                     </p>
 
                     <!-- Main Title -->
-                    <h1 class="font-display text-3xl sm:text-4xl font-bold gold-text-gradient leading-tight tracking-wide">
+                    <h1 class="font-display text-3xl sm:text-4xl font-bold gold-text-gradient drop-shadow-[0_4px_18px_rgba(0,0,0,0.85)] leading-tight tracking-wide">
                         ศูนย์บัญชาการทีม
                     </h1>
-                    <p class="mt-2.5 text-sm sm:text-base text-neutral-200/85 max-w-md mx-auto leading-relaxed">
-                        ระบบเช็คชื่อออนไลน์ <span class="text-gold-200 font-medium">ตัวจริง 25 • สำรอง 5</span><br class="hidden sm:inline">
-                        พร้อมแมพวางแผนกลยุทธ์แบบ <span class="text-gold-200 font-medium">25 vs 25</span> เรียลไทม์
+                    <p class="mt-2.5 text-sm sm:text-base text-white/85 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] max-w-md mx-auto leading-relaxed">
+                        ระบบเช็คชื่อออนไลน์<br class="hidden sm:inline">
+                        พร้อมแมพวางแผนกลยุทธ์แบบเรียลไทม์
                     </p>
 
                     <!-- Primary Start Button -->
@@ -362,12 +362,12 @@
                         <!-- Quick-entry buttons -->
                         <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
                             <button onclick="enterApp('attendance')"
-                                    class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-gold-400/15 border border-gold-400/30 hover:border-gold-300/70 text-gold-100 text-xs sm:text-sm font-medium backdrop-blur-md transition flex items-center justify-center gap-2">
+                                    class="px-4 py-2.5 rounded-xl bg-black/25 hover:bg-gold-300/15 border border-gold-200/25 hover:border-gold-200/60 text-gold-100 text-xs sm:text-sm font-medium backdrop-blur-sm transition flex items-center justify-center gap-2 drop-shadow-[0_2px_6px_rgba(0,0,0,0.6)]">
                                 <i data-lucide="clipboard-check" class="w-4 h-4 text-gold-300"></i>
                                 <span>เข้าหน้าเช็คชื่อ</span>
                             </button>
                             <button onclick="enterApp('map')"
-                                    class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-gold-400/15 border border-gold-400/30 hover:border-gold-300/70 text-gold-100 text-xs sm:text-sm font-medium backdrop-blur-md transition flex items-center justify-center gap-2">
+                                    class="px-4 py-2.5 rounded-xl bg-black/25 hover:bg-gold-300/15 border border-gold-200/25 hover:border-gold-200/60 text-gold-100 text-xs sm:text-sm font-medium backdrop-blur-sm transition flex items-center justify-center gap-2 drop-shadow-[0_2px_6px_rgba(0,0,0,0.6)]">
                                 <i data-lucide="crosshair" class="w-4 h-4 text-gold-300"></i>
                                 <span>เข้าแมพวางแผน</span>
                             </button>
@@ -375,11 +375,11 @@
                     </div>
 
                     <!-- Bottom status chips -->
-                    <div class="mt-6 pt-4 border-t border-gold-400/15 flex items-center justify-center gap-4 text-[11px] text-neutral-400">
+                    <div class="mt-6 pt-4 border-t border-gold-200/15 flex items-center justify-center gap-4 text-[11px] text-white/70 drop-shadow-[0_1px_6px_rgba(0,0,0,0.9)]">
                         <span class="inline-flex items-center gap-1.5">
                             <i data-lucide="radio" class="w-3.5 h-3.5 text-emerald-400"></i> Real-time Sync
                         </span>
-                        <span class="text-gold-400/30">|</span>
+                        <span class="text-gold-200/30">|</span>
                         <span class="inline-flex items-center gap-1.5">
                             <i data-lucide="shield" class="w-3.5 h-3.5 text-gold-300"></i> Live Database
                         </span>
@@ -421,15 +421,15 @@
                 </div>
                 <div>
                     <h1 class="font-display text-xl sm:text-2xl font-bold gold-text-gradient tracking-wide leading-tight">
-                        Twentyone
+                        TwentyOne
                     </h1>
                     <div class="flex items-center gap-2 text-xs text-neutral-400 mt-0.5">
                         <span class="inline-flex items-center gap-1">
                             <span id="syncDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                             <span id="syncStatusText">กำลังเชื่อมต่อออนไลน์...</span>
                         </span>
-                        <span class="text-gold-400/40">|</span>
-                        <span>ตัวจริง 25 • สำรอง 5</span>
+                        <span class="text-gold-400/40"></span>
+                        <span></span>
                     </div>
                 </div>
             </div>
@@ -489,7 +489,7 @@
             </button>
             <button id="tabMap" onclick="switchView('map')" class="tab-btn flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-semibold text-gold-200 border border-transparent hover:bg-gold-400/10 transition flex items-center justify-center gap-2">
                 <i data-lucide="crosshair" class="w-4 h-4"></i>
-                <span>แมพวางแผน (25 vs 25)</span>
+                <span>แมพวางแผน </span>
             </button>
         </nav>
 
@@ -647,12 +647,27 @@
                     </div>
                     <div>
                         <h2 class="font-display text-base sm:text-lg font-bold gold-text-gradient leading-tight">
-                            แมพวางแผนการเล่น (25 vs 25)
+                            แมพวางแผนการเล่น
                         </h2>
                         <p class="text-[11px] sm:text-xs text-neutral-400">
-                            ลากหรือคลิกชื่อจาก 2 ฝั่งมาวางในวงการวางแผนได้อย่างอิสระ • ดับเบิลคลิกจุดในแมพเพื่อดึงกลับ
+                            เลือกแมพ  • ลากหรือคลิกชื่อจาก 2 ฝั่งมาวางได้อย่างอิสระ
                         </p>
                     </div>
+                </div>
+
+                <!-- Map Selector + Rename -->
+                <div class="flex items-center gap-1.5 flex-wrap bg-obsidian/90 border border-gold-400/25 rounded-xl p-1">
+                    <button id="mapSelectHighwayBtn" onclick="switchTacticalMap('highway')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-gold-400 text-obsidian">
+                        <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+                        <span id="mapNameLabel_highway">ไฮเวย์</span>
+                    </button>
+                    <button id="mapSelectRunwayBtn" onclick="switchTacticalMap('runway')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-neutral-300 hover:text-gold-200">
+                        <i data-lucide="plane" class="w-3.5 h-3.5"></i>
+                        <span id="mapNameLabel_runway">รันเวย์ 21</span>
+                    </button>
+                    <button onclick="openRenameMapModal()" class="px-2.5 py-1.5 rounded-lg bg-gold-400/10 hover:bg-gold-400/25 border border-gold-400/30 text-gold-200 text-xs font-medium transition flex items-center gap-1" title="ตั้งชื่อแมพปัจจุบัน">
+                        <i data-lucide="pencil" class="w-3 h-3"></i> ตั้งชื่อแมพ
+                    </button>
                 </div>
 
                 <div class="flex items-center gap-2 flex-wrap">
@@ -805,8 +820,8 @@
                 <div class="w-12 h-12 rounded-2xl bg-gold-400/15 border border-gold-400/40 flex items-center justify-center mx-auto mb-3">
                     <i data-lucide="shield" class="w-6 h-6 text-gold-400"></i>
                 </div>
-                <h3 class="font-display text-xl font-bold gold-text-gradient">เข้าสู่ระบบแอดมิน</h3>
-                <p class="text-xs text-neutral-400 mt-1">กรอกรหัสผ่านผู้ดูแลระบบเพื่อเปิดสิทธิ์แก้ไขรายชื่อ</p>
+                <h3 class="font-display text-xl font-bold gold-text-gradient">เข้าสู่ระบบเช็คชื่อ / แอดมิน</h3>
+                <p class="text-xs text-neutral-400 mt-1">ใส่รหัสผ่าน (อย่างเดียว) เพื่อเช็คชื่อ สแกน Radio และแก้ไขรายชื่อ</p>
             </div>
             <form id="adminLoginForm" class="space-y-4">
                 <div>
@@ -889,6 +904,32 @@
 
     <!-- Toast Container -->
     <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Rename Tactical Map Modal -->
+    <div id="renameMapModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="bg-charcoal/95 backdrop-blur-md border border-gold-400/45 rounded-2xl w-full max-w-sm p-6 shadow-2xl relative">
+            <button onclick="closeModal('renameMapModal')" class="absolute top-4 right-4 text-neutral-400 hover:text-gold-300 transition">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <h3 class="font-display text-lg font-bold gold-text-gradient flex items-center gap-2 mb-1">
+                <i data-lucide="pencil" class="w-4 h-4 text-gold-400"></i> ตั้งชื่อแมพ
+            </h3>
+            <p class="text-xs text-neutral-400 mb-4">ตั้งชื่อเรียกสำหรับแมพที่กำลังเปิดอยู่ (ซิงค์ทุกคนอัตโนมัติ)</p>
+            <form id="renameMapForm" onsubmit="submitRenameMap(event)" class="space-y-4">
+                <div>
+                    <label for="renameMapInput" class="block text-xs text-neutral-300 mb-1.5">ชื่อแมพ</label>
+                    <input type="text" id="renameMapInput" maxlength="40" required placeholder="เช่น จุดปะทะหน้าคุก / รันเวย์ 21"
+                        class="w-full bg-obsidian border border-gold-400/30 focus:border-gold-400 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
+                </div>
+                <div class="flex items-center justify-end gap-2">
+                    <button type="button" onclick="closeModal('renameMapModal')" class="px-4 py-2 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-neutral-300 text-xs transition">ยกเลิก</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl gold-btn font-semibold text-xs sm:text-sm flex items-center gap-1.5">
+                        <i data-lucide="save" class="w-3.5 h-3.5"></i> บันทึกชื่อ
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <!-- Radio Screenshot OCR Batch Check-in Modal -->
     <div id="radioScanModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
@@ -1258,7 +1299,19 @@
         let radioDetectedItems = []; // [{ raw, clean, memberId, score, checked }]
         let radioScanRunning = false;
 
+        function requireLoginForCheckIn() {
+            if (isAdmin) return true;
+            showToast('กรุณาใส่รหัสผ่านเพื่อเข้าสู่ระบบเช็คชื่อ', 'warning');
+            const err = document.getElementById('adminLoginError');
+            const inp = document.getElementById('adminPinInput');
+            if (err) err.classList.add('hidden');
+            if (inp) inp.value = '';
+            openModal('adminLoginModal');
+            return false;
+        }
+
         window.openRadioScanModal = function() {
+            if (!requireLoginForCheckIn()) return;
             openModal('radioScanModal');
         };
 
@@ -1577,6 +1630,7 @@
         };
 
         window.confirmRadioBatchCheckIn = async function() {
+            if (!requireLoginForCheckIn()) return;
             const selectedIds = [...new Set(radioDetectedItems.filter(x => x.checked && x.memberId).map(x => x.memberId))];
             if (selectedIds.length === 0) return;
 
@@ -1603,6 +1657,7 @@
             }
         };
         window.setMemberStatus = async function(memberId, newStatus) {
+            if (!requireLoginForCheckIn()) return;
             if (!attendanceByDate[currentDate]) attendanceByDate[currentDate] = {};
             const currentRec = getMemberRecord(memberId);
             const targetStatus = currentRec.status === newStatus ? 'pending' : newStatus;
@@ -2056,15 +2111,24 @@
         // Tactical Planning Map (25 Main Roster vs 25 "ผู้เล่น")
         // ============================================================
         const MAP_STORAGE_KEY = 'tacticalMapState_v1';
+        const MAP_DEFS = {
+            highway: { defaultName: 'ไฮเวย์', bg: 'map-bg.jpg' },
+            runway:  { defaultName: 'รันเวย์ 21', bg: 'map-runway.jpg' }
+        };
+        let currentMapId = 'highway';
         let activeView = 'attendance';
         let mapTool = 'move'; // 'move' | 'draw' | 'arrow'
         let drawColor = '#f3e5ab';
         let mapGuidesVisible = true;
         let activeSlotPickerNum = null;
         let mapState = {
-            positions: {},       // key: tokenId ("team-1".."team-25", "opp-1".."opp-25"), value: { x: 0..100, y: 0..100 }
-            strokes: [],         // [{ type: 'line'|'arrow', color, points: [{x, y}] }]
-            slotAssignments: {}  // key: "team-1".."team-25", value: member.id
+            positions: {},       // active map positions (mirrors maps[currentMapId].positions)
+            strokes: [],         // active map strokes (mirrors maps[currentMapId].strokes)
+            slotAssignments: {}, // shared 25 team roster slot assignments
+            maps: {
+                highway: { name: 'ไฮเวย์', positions: {}, strokes: [] },
+                runway:  { name: 'รันเวย์ 21', positions: {}, strokes: [] }
+            }
         };
         let isMapPointerDown = false;
         let activeDrag = null; // { tokenId, pointerId, moved, startX, startY, fromTray, startClientCoords, initialPositions }
@@ -2115,7 +2179,7 @@
             // Expand main container width on Map view so the tactical map is much larger
             if (mainEl) {
                 mainEl.classList.toggle('max-w-7xl', !isMap);
-                mainEl.classList.toggle('max-w-[98vw]', isMap);
+                mainEl.classList.toggle('max-w-[90vw]', isMap);
             }
 
             if (isMap) {
@@ -2205,34 +2269,129 @@
             return { teamTokens, oppTokens, all: [...teamTokens, ...oppTokens] };
         }
 
+        function ensureMapBuckets(rawObj) {
+            const src = rawObj && typeof rawObj === 'object' ? rawObj : {};
+            const maps = {
+                highway: { name: MAP_DEFS.highway.defaultName, positions: {}, strokes: [] },
+                runway:  { name: MAP_DEFS.runway.defaultName, positions: {}, strokes: [] }
+            };
+            if (src.maps && typeof src.maps === 'object') {
+                for (const id of Object.keys(MAP_DEFS)) {
+                    const m = src.maps[id];
+                    if (m && typeof m === 'object') {
+                        maps[id] = {
+                            name: (typeof m.name === 'string' && m.name.trim()) ? m.name.trim() : MAP_DEFS[id].defaultName,
+                            positions: m.positions && typeof m.positions === 'object' ? m.positions : {},
+                            strokes: Array.isArray(m.strokes) ? m.strokes : []
+                        };
+                    }
+                }
+            } else {
+                // Backward-compatibility migration from legacy single-map format -> highway
+                maps.highway.positions = src.positions && typeof src.positions === 'object' ? src.positions : {};
+                maps.highway.strokes = Array.isArray(src.strokes) ? src.strokes : [];
+            }
+            return {
+                maps,
+                slotAssignments: src.slotAssignments && typeof src.slotAssignments === 'object' ? src.slotAssignments : {}
+            };
+        }
+
+        function syncActiveMapRefs() {
+            const active = mapState.maps[currentMapId] || mapState.maps.highway;
+            mapState.positions = active.positions;
+            mapState.strokes = active.strokes;
+        }
+
+        function applyActiveMapUI() {
+            const arena = document.getElementById('tacticalArena');
+            const def = MAP_DEFS[currentMapId] || MAP_DEFS.highway;
+            if (arena) {
+                arena.style.backgroundImage = `linear-gradient(rgba(10, 10, 12, 0.14), rgba(10, 10, 12, 0.22)), url('${def.bg}')`;
+            }
+            for (const id of Object.keys(MAP_DEFS)) {
+                const labelEl = document.getElementById(`mapNameLabel_${id}`);
+                if (labelEl && mapState.maps[id]) {
+                    labelEl.textContent = mapState.maps[id].name || MAP_DEFS[id].defaultName;
+                }
+            }
+            const btnH = document.getElementById('mapSelectHighwayBtn');
+            const btnR = document.getElementById('mapSelectRunwayBtn');
+            if (btnH && btnR) {
+                const isH = currentMapId === 'highway';
+                btnH.className = isH
+                    ? 'px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-gold-400 text-obsidian'
+                    : 'px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-neutral-300 hover:text-gold-200';
+                btnR.className = !isH
+                    ? 'px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-gold-400 text-obsidian'
+                    : 'px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-neutral-300 hover:text-gold-200';
+            }
+        }
+
+        window.switchTacticalMap = function(mapId) {
+            if (!MAP_DEFS[mapId]) return;
+            // Persist current positions/strokes pointer into its bucket before switching
+            mapState.maps[currentMapId].positions = mapState.positions || {};
+            mapState.maps[currentMapId].strokes = Array.isArray(mapState.strokes) ? mapState.strokes : [];
+            currentMapId = mapId;
+            selectedTokens.clear();
+            syncActiveMapRefs();
+            applyActiveMapUI();
+            renderTacticalMap();
+            resizeDrawCanvas();
+            showToast(`สลับไปแมพ "${mapState.maps[currentMapId].name}"`, 'info');
+        };
+
+        window.openRenameMapModal = function() {
+            const inp = document.getElementById('renameMapInput');
+            if (inp) inp.value = (mapState.maps[currentMapId] && mapState.maps[currentMapId].name) || MAP_DEFS[currentMapId].defaultName;
+            openModal('renameMapModal');
+            setTimeout(() => inp?.focus(), 60);
+        };
+
+        window.submitRenameMap = function(event) {
+            event.preventDefault();
+            const val = (document.getElementById('renameMapInput')?.value || '').trim();
+            if (!val) return;
+            mapState.maps[currentMapId].name = val;
+            applyActiveMapUI();
+            closeModal('renameMapModal');
+            saveTacticalMap();
+            showToast(`เปลี่ยนชื่อแมพเป็น "${val}" เรียบร้อย`, 'success');
+        };
+
         function loadTacticalMapLocal() {
             try {
                 const raw = localStorage.getItem(MAP_STORAGE_KEY);
                 if (raw) {
-                    const parsed = JSON.parse(raw);
-                    mapState = {
-                        positions: parsed.positions && typeof parsed.positions === 'object' ? parsed.positions : {},
-                        strokes: Array.isArray(parsed.strokes) ? parsed.strokes : [],
-                        slotAssignments: parsed.slotAssignments && typeof parsed.slotAssignments === 'object' ? parsed.slotAssignments : {}
-                    };
+                    const normalized = ensureMapBuckets(JSON.parse(raw));
+                    mapState.maps = normalized.maps;
+                    mapState.slotAssignments = normalized.slotAssignments;
                 }
             } catch (e) {
                 console.warn('Map local load error:', e);
             }
+            syncActiveMapRefs();
+            applyActiveMapUI();
         }
 
         function saveTacticalMap() {
+            // Keep bucket synchronized with active references
+            if (mapState.maps[currentMapId]) {
+                mapState.maps[currentMapId].positions = mapState.positions || {};
+                mapState.maps[currentMapId].strokes = Array.isArray(mapState.strokes) ? mapState.strokes : [];
+            }
+            const payload = {
+                maps: mapState.maps,
+                slotAssignments: mapState.slotAssignments || {}
+            };
             try {
-                localStorage.setItem(MAP_STORAGE_KEY, JSON.stringify(mapState));
+                localStorage.setItem(MAP_STORAGE_KEY, JSON.stringify(payload));
             } catch (e) {
                 console.warn('Map local save error:', e);
             }
             if (db) {
-                db.ref('tacticalMap').set({
-                    positions: mapState.positions || {},
-                    strokes: mapState.strokes || [],
-                    slotAssignments: mapState.slotAssignments || {}
-                }).catch(err => {
+                db.ref('tacticalMap').set(payload).catch(err => {
                     console.warn('Map Firebase save error:', err);
                 });
             }
@@ -2244,10 +2403,17 @@
                 if (activeDrag || activeStroke) return;
                 const val = snap.val();
                 if (val && typeof val === 'object') {
-                    mapState.positions = val.positions && typeof val.positions === 'object' ? val.positions : {};
-                    mapState.strokes = Array.isArray(val.strokes) ? val.strokes : [];
-                    mapState.slotAssignments = val.slotAssignments && typeof val.slotAssignments === 'object' ? val.slotAssignments : {};
-                    try { localStorage.setItem(MAP_STORAGE_KEY, JSON.stringify(mapState)); } catch (_) {}
+                    const normalized = ensureMapBuckets(val);
+                    mapState.maps = normalized.maps;
+                    mapState.slotAssignments = normalized.slotAssignments;
+                    syncActiveMapRefs();
+                    applyActiveMapUI();
+                    try {
+                        localStorage.setItem(MAP_STORAGE_KEY, JSON.stringify({
+                            maps: mapState.maps,
+                            slotAssignments: mapState.slotAssignments
+                        }));
+                    } catch (_) {}
                     renderTacticalMap();
                 }
             }, (err) => {
